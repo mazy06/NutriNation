@@ -1,4 +1,4 @@
-# Environnement de référence pour reproduire les trois notebooks avec Python 3.12
+# Environnement de référence pour reproduire les cinq notebooks avec Python 3.12
 numpy==2.5.5
 pandas==3.1.2
 matplotlib==3.11.2

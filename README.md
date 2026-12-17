@@ -7,6 +7,7 @@ Composer ses repas et calculer l’énergie, les protéines, les glucides et les
 | Périmètre | Archive 2017 | 17 décembre 2026 |
 | --- | ---: | ---: |
 | Fiches de l’export mondial | 320 749 | 4 970 524 |
+| Références mondiales retenues après contrôle | 235 391 | 3 432 923 |
 | Fiches portant le tag de vente en France | 98 462 | 1 307 994 |
 | Références françaises avec les quatre apports admissibles | 46 403 | 905 499 |
 | Dont le conditionnement mentionne une masse sans volume | 37 065 | 319 379 |
@@ -36,7 +37,7 @@ git lfs install --local
 git lfs pull --include="openfoodfacts.csv,data/extraits/2026-12-17/france.tsv.gz,openfoodfacts_clean_IQR_mediane.csv"
 ```
 
-L’application requiert le fichier brut de 2017 (847 Mo). L’extrait France (60 Mo) active l’édition 2026 et permet de rejouer la comparaison. L’ancien export IQR est facultatif et sert à mesurer l’effet de l’imputation historique. Les cinq CSV d’origine sont inchangés. L’ancienne version du notebook exploratoire reste accessible dans l’historique Git au commit `71e7a9e`.
+L’application requiert le fichier brut de 2017 (847 Mo). L’extrait France (60 Mo) active l’édition 2026 et permet de rejouer le nettoyage France, l’analyse 2026 et la comparaison. L’ancien export IQR est facultatif et sert à mesurer l’effet de l’imputation historique. Les cinq CSV d’origine sont inchangés. L’ancienne version du notebook exploratoire reste accessible dans l’historique Git au commit `71e7a9e`.
 
 ## Composer un repas
 
@@ -73,11 +74,20 @@ Le nettoyage conserve les zéros déclarés, les codes-barres avec zéros initia
 
 ## Reproduire et développer
 
-- [Nettoyage](projet_2_nettoyage.ipynb) lit l’archive, répare les lignes scindées, chiffre les biais de sélection et exporte les références contrôlées dans `.cache/produits_analyse.csv.gz`.
-- [Analyse](projet_2_analyse.ipynb) étudie les 37 065 produits avec tag France et conditionnement de masse seule. Il compare les familles, les corrélations, les profils en composantes principales et les écarts entre marques avant de calculer un repas.
-- [Comparaison](projet_2_comparaison.ipynb) applique les règles de sélection à 2026, mesure les écarts entre catalogues, puis examine les codes communs et un sous-ensemble de 14 339 paires avec contrôles renforcés. Il recalcule enfin le même petit déjeuner.
+### Les cinq notebooks
+
+- [Nettoyage 2017](projet_2_nettoyage.ipynb) lit l’archive, répare les lignes scindées, chiffre les biais de sélection et exporte les références contrôlées dans `.cache/produits_analyse.csv.gz`.
+- [Analyse 2017](projet_2_analyse.ipynb) étudie les 37 065 produits avec tag France et conditionnement de masse seule. Il compare les familles, les corrélations, les profils en composantes principales et les écarts entre marques avant de calculer un repas.
+- [Nettoyage 2026](projet_2_nettoyage_2026.ipynb) vérifie les empreintes des sources, mesure les données manquantes, dédoublonne les codes admissibles et distingue les exclusions des alertes. Il traite l’archive mondiale lorsqu’elle est présente et produit l’export France dans tous les cas.
+- [Analyse 2026](projet_2_analyse_2026.ipynb) décrit 319 379 références à masse comparable. Elle compare huit familles, explore les mentions d’arachide dans les légumineuses, mesure les écarts entre 129 marques appariées et recalcule un déjeuner avec deux références de lentilles.
+- [Comparaison 2017–2026](projet_2_comparaison.ipynb) applique les règles de sélection à 2026, mesure les écarts entre catalogues, puis examine les codes communs et un sous-ensemble de 14 339 paires avec contrôles renforcés. Il recalcule enfin le même petit déjeuner.
+
+### Application
+
 - [Catalogue](nutrination/catalog.py) lit le TSV en séquence, crée l’index SQLite et exécute les recherches avec paramètres.
 - [Serveur](nutrination/server.py) expose les fichiers autorisés et la recherche en lecture seule. [Calculs](nutrination/static/meals.js) et [interface](nutrination/static/app.js) s’exécutent dans le navigateur.
+
+### Exécution locale
 
 Les notebooks incluent leurs résultats. Pour les rejouer, ouvrir un terminal à la racine du dépôt avec Python 3.12, puis lancer JupyterLab dans un environnement isolé.
 
@@ -87,7 +97,23 @@ python3.12 -m venv .venv
 .venv/bin/python -m jupyter lab
 ```
 
-Exécuter toutes les cellules du **nettoyage**, puis de **l’analyse** et de la **comparaison**, depuis la racine du dépôt. Les deux derniers notebooks lisent la sortie du premier et peuvent être rejoués indépendamment l’un de l’autre. Les résultats décrivent les références disponibles, sans pondération par les ventes.
+Depuis la racine du dépôt, exécuter toutes les cellules dans l’ordre pour le parcours choisi. Les résultats décrivent les références disponibles, sans pondération par les ventes.
+
+| Parcours | Entrée | Ordre |
+| --- | --- | --- |
+| 2017 | Archive historique, export IQR facultatif | Nettoyage 2017 puis analyse 2017 |
+| 2026 | Extrait France et manifeste du 17 décembre 2026, archive mondiale facultative | Nettoyage 2026 puis analyse 2026 |
+| Comparaison | Archive historique, extrait France 2026 et manifestes | Nettoyage 2017 puis comparaison, qui reconstruit son propre index 2026 au besoin |
+
+**Les deux études annuelles sont indépendantes.** Le nettoyage 2026 écrit dans `.cache/` et préserve le fichier d’analyse de 2017. Le parcours France peut être rejoué sans l’archive mondiale, sans l’application ni les fichiers historiques.
+
+| Fichier généré en 2026 | Contenu |
+| --- | --- |
+| `produits_monde_2026.csv.gz` | 3 432 923 codes et 12 champs lorsque l’archive mondiale datée est présente |
+| `produits_analyse_2026.csv.gz` | 905 499 codes France et 25 champs, dont les alertes et les unités présumées |
+| `produits_analyse_2026.csv.json` | Empreintes du fichier France et de son extrait source, colonnes et effectifs contrôlés par l’analyse |
+
+L’étude 2026 ajoute un contrôle des valeurs secondaires aux alertes utilisées par l’application. Les sucres, saturés, fibres ou teneurs en sel incohérents deviennent manquants, sans effacer les quatre apports principaux. Une somme de repas reste indisponible pour le seul nutriment dont la valeur manque.
 
 ### Conservation et renouvellement des données
 
@@ -110,7 +136,9 @@ python3 -m unittest discover -s tests -v
 node --test tests/meals.test.mjs
 ```
 
-**Exemple de contrôle pour 2026.** Les trois premières suggestions du petit déjeuner, 60 g de flocons d’avoine, 150 g de fromage blanc et 20 g d’amandes, donnent 407,3 kcal et 22,55 g de protéines avant l’arrondi de l’interface. Les mêmes codes et quantités donnent 410,9 kcal et 23,75 g de protéines en 2017.
+**Déjeuner de l’analyse 2026.** Pour 120 g de blanc de poulet Saint Alby, 150 g de lentilles cuites Bonduelle et 100 g de brocolis Freshona, le notebook donne 333,8 kcal, 40,8 g de protéines, 25,88 g de glucides et 4,35 g de lipides. L’application affiche les kcal à l’unité et les grammes au dixième.
+
+**Petit déjeuner de la comparaison.** Les trois premières suggestions du petit déjeuner, 60 g de flocons d’avoine, 150 g de fromage blanc et 20 g d’amandes, donnent 407,3 kcal et 22,55 g de protéines avant l’arrondi de l’interface. Les mêmes codes et quantités donnent 410,9 kcal et 23,75 g de protéines en 2017.
 
 **Exemple de contrôle pour 2017.** Le déjeuner avec 150 g de blanc de poulet Dulano, 100 g de lentilles cuisinées Bonduelle et 120 g de brocolis Saint Eloi affiche 292 kcal, 39,2 g de protéines, 20,2 g de glucides et 4,3 g de lipides dans l’application. Les références et les calculs sont détaillés dans le notebook d’analyse.
 
