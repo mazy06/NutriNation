@@ -58,12 +58,20 @@ Le nettoyage conserve les zéros déclarés, les codes-barres avec zéros initia
 
 ## Reproduire et développer
 
-- [Nettoyage](projet_2_nettoyage.ipynb) reconstruit le catalogue, justifie les seuils et vérifie les exclusions.
-- [Analyse](projet_2_analyse.ipynb) calcule les quartiles, compare les catégories PNNS et fait varier une portion de riz dans un repas.
+- [Nettoyage](projet_2_nettoyage.ipynb) lit l’archive, répare les lignes scindées, chiffre les biais de sélection et exporte les références contrôlées dans `.cache/produits_analyse.csv.gz`.
+- [Analyse](projet_2_analyse.ipynb) étudie les 37 065 produits avec tag France et conditionnement de masse seule. Il compare les familles, les corrélations, les profils en composantes principales et les écarts entre marques avant de calculer un repas.
 - [Catalogue](nutrination/catalog.py) lit le TSV en séquence, crée l’index SQLite et exécute les recherches avec paramètres.
 - [Serveur](nutrination/server.py) expose les fichiers autorisés et la recherche en lecture seule. [Calculs](nutrination/static/meals.js) et [interface](nutrination/static/app.js) s’exécutent dans le navigateur.
 
-Les notebooks sont fournis avec leurs résultats. Pour les réexécuter, ouvrir Jupyter depuis la racine du dépôt dans un environnement disposant d’IPython et d’ipykernel. Le premier notebook peut aussi comparer l’ancien export si Git LFS l’a récupéré.
+Les notebooks incluent leurs résultats. Pour les rejouer, ouvrir un terminal à la racine du dépôt avec Python 3.12, puis lancer JupyterLab dans un environnement isolé.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements-notebooks.txt jupyterlab
+.venv/bin/python -m jupyter lab
+```
+
+Exécuter toutes les cellules du **nettoyage**, puis celles de **l’analyse**. Les deux fichiers utilisent le même dossier de travail. Le nettoyage peut comparer l’ancien export si Git LFS l’a récupéré. Les calculs comparent des références de l’archive historique, sans pondération par ventes. Le traitement analytique conserve aussi des indicateurs de fiabilité qui ne sont pas affichés dans l’application.
 
 Les tests Python et JavaScript utilisent des données de test autonomes. Node.js 20 ou plus récent est nécessaire uniquement pour les tests JavaScript.
 
@@ -72,7 +80,7 @@ python3 -m unittest discover -s tests -v
 node --test tests/meals.test.mjs
 ```
 
-**Exemple de contrôle.** Le déjeuner avec 150 g de blanc de poulet Delhaize, 100 g de riz basmati cuit surgelé Picard et 120 g de brocolis Saint Eloi affiche 347 kcal, 34,7 g de protéines, 34 g de glucides et 7,9 g de lipides. Les références et les calculs sont détaillés dans le notebook d’analyse.
+**Exemple de contrôle.** Le déjeuner avec 150 g de blanc de poulet Dulano, 100 g de lentilles cuisinées Bonduelle et 120 g de brocolis Saint Eloi affiche 292 kcal, 39,2 g de protéines, 20,2 g de glucides et 4,3 g de lipides dans l’application. Les références et les calculs sont détaillés dans le notebook d’analyse.
 
 ## Source
 
