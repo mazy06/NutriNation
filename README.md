@@ -1,179 +1,79 @@
 # NutriNation
-This file describes the fields from the CSV export of the products in the Open Food Facts database.
 
-See https://world.openfoodfacts.org/data for more information.
+Composer ses repas et calculer l’énergie, les protéines, les glucides et les lipides par portion, par repas et par jour. L’interface en français fonctionne hors ligne avec le fichier Open Food Facts du dépôt.
 
-The file encoding is Unicode UTF-8. The character that separates fields is <tab> (tabulation).
+## Ouvrir l’application
 
-Generalities:
+**Sur Mac**, double-cliquer sur [Lancer NutriNation.command](Lancer%20NutriNation.command) et garder le terminal ouvert. L’application s’ouvre sur [127.0.0.1:8765](http://127.0.0.1:8765/). Utiliser Ctrl+C dans le terminal pour arrêter le serveur.
 
-- fields that end with _t are dates in the UNIX timestamp format (number of seconds since Jan 1st 1970)
-- fields that end with _datetime are dates in the iso8601 format: yyyy-mm-ddThh:mn:ssZ
-- fields that end with _tags are comma separated list of tags (e.g. categories_tags is the set of normalized tags computer from the categories field)
-- fields that end with a language 2 letter code (e.g. fr for French) is the set of tags in that language
-- fields that end with _100g correspond to the amount of a nutriment (in g, or kJ for energy) for 100 g or 100 ml of product
-- fields that end with _serving correspond to the amount of a nutriment (in g, or kJ for energy) for 1 serving of the product
+**Depuis un terminal**, se placer dans le dossier du dépôt et exécuter la commande suivante.
 
-List of fields:
+```sh
+python3 -m nutrination --open
+```
 
-# general information:
+Le serveur utilise la bibliothèque standard de Python 3.10 ou plus récent avec SQLite FTS5. Aucune installation npm ou Jupyter n’est nécessaire pour l’application. Le premier lancement construit un index local de 42 Mo environ dans `.cache/`. Les lancements suivants réutilisent cet index. La commande `python3 -m nutrination --build` force sa reconstruction.
 
-code : barcode of the product (can be EAN-13 or internal codes for some food stores), for products without a barcode, Open Food Facts assigns a number starting with the 200 reserved prefix
-url : url of the product page on Open Food Facts
-creator : contributor who first added the product
-created_t : date that the product was added (UNIX timestamp format)
-created_datetime : date that the product was added (iso8601 format: yyyy-mm-ddThh:mn:ssZ)
-last_modified_t : date that the product page was last modified
-last_modified_datetime
-product_name : name of the product
-generic_name
-quantity : quantity and unit
+### Après un nouveau clonage
 
-# tags:
+Les CSV sont stockés avec Git LFS. Si le fichier brut ne contient que quelques lignes de texte, récupérer les données depuis la racine du dépôt.
 
-packaging : shape, material
-packaging_tags
-brands
-brands_tags
-categories
-categories_tags
-categories_fr
-origins : origins of ingredients
-origins_tags
-manufacturing_places : places where manufactured or transformed
-manufacturing_places_tags
-labels
-labels_tags
-labels_fr
-emb_codes
-emb_codes_tags
-first_packaging_code_geo : coordinates corresponding to the first packaging code indicated
-cities
-cities_tags
-purchase_places
-stores
-countries : list of countries where the product is sold
-countries_tags
-countries_fr
+```sh
+git lfs install --local
+git lfs pull --include="openfoodfacts.csv"
+```
 
-# ingredients:
+Seul le fichier brut de 847 Mo est indispensable. Les anciens exports sont conservés à titre historique. L’ancienne version du notebook exploratoire reste accessible dans l’historique Git au commit `71e7a9e`.
 
-ingredients_text
-traces
-traces_tags
+## Composer un repas
 
-# misc. data:
+1. Choisir la date et le repas. Le déjeuner est affiché par défaut.
+2. Chercher un nom, une marque ou un code-barres. Le filtre **Vendus en France** utilise le pays de commercialisation déclaré. Les suggestions sont des exemples issus du catalogue.
+3. Utiliser **+** pour ajouter 100 g ou 100 ml. Un second ajout augmente la quantité de 100. Sur petit écran, toucher **Voir le repas** pour modifier la portion. La virgule et le point sont acceptés, de 0,01 à 10 000 avec deux décimales au maximum.
+4. Si l’étiquette diffère ou si le produit manque, utiliser **Saisie manuelle** et recopier les quatre valeurs par 100 g ou 100 ml. Le cœur conserve les aliments fréquents dans les favoris.
+5. Ouvrir **Bilan de la journée** pour consulter et imprimer les quatre repas et leurs totaux.
 
-serving_size : serving size in g
-no_nutriments : indicates if the nutrition facts are indicated on the food label
-additives_n : number of food additives
-additives
-additives_tags
-ingredients_from_palm_oil_n
-ingredients_from_palm_oil
-ingredients_from_palm_oil_tags
-ingredients_that_may_be_from_palm_oil_n
-ingredients_that_may_be_from_palm_oil
-ingredients_that_may_be_from_palm_oil_tags
-nutrition_grade_fr : nutrition grade ('a' to 'e'). see https://fr.openfoodfacts.org/nutriscore
-main_category
-main_category_fr
-image_url
-image_small_url
+Les repas et les favoris restent dans le stockage local du navigateur pour l’adresse utilisée. Ils ne sont ni synchronisés ni sauvegardés sur le serveur. Effacer les données du navigateur les supprime. Changer de navigateur, d’adresse ou de port ouvre un stockage différent. Le serveur écoute uniquement sur la machine locale. L’interface s’adapte aux écrans mobiles, mais cette adresse ne donne pas accès au Mac depuis un téléphone.
 
-# nutrition facts:
+## Fiabilité des calculs
 
-energy_100g
-energy-kj_100g
-energy-kcal_100g
-proteins_100g
-casein_100g
-serum-proteins_100g
-nucleotides_100g
-carbohydrates_100g
-sugars_100g
-sucrose_100g
-glucose_100g
-fructose_100g
-lactose_100g
-maltose_100g
-maltodextrins_100g
-starch_100g
-polyols_100g
-fat_100g
-saturated-fat_100g
-butyric-acid_100g
-caproic-acid_100g
-caprylic-acid_100g
-capric-acid_100g
-lauric-acid_100g
-myristic-acid_100g
-palmitic-acid_100g
-stearic-acid_100g
-arachidic-acid_100g
-behenic-acid_100g
-lignoceric-acid_100g
-cerotic-acid_100g
-montanic-acid_100g
-melissic-acid_100g
-monounsaturated-fat_100g
-polyunsaturated-fat_100g
-omega-3-fat_100g
-alpha-linolenic-acid_100g
-eicosapentaenoic-acid_100g
-docosahexaenoic-acid_100g
-omega-6-fat_100g
-linoleic-acid_100g
-arachidonic-acid_100g
-gamma-linolenic-acid_100g
-dihomo-gamma-linolenic-acid_100g
-omega-9-fat_100g
-oleic-acid_100g
-elaidic-acid_100g
-gondoic-acid_100g
-mead-acid_100g
-erucic-acid_100g
-nervonic-acid_100g
-trans-fat_100g
-cholesterol_100g
-fiber_100g
-sodium_100g
-alcohol_100g : % vol of alcohol
-vitamin-a_100g
-vitamin-d_100g
-vitamin-e_100g
-vitamin-k_100g
-vitamin-c_100g
-vitamin-b1_100g
-vitamin-b2_100g
-vitamin-pp_100g
-vitamin-b6_100g
-vitamin-b9_100g
-vitamin-b12_100g
-biotin_100g: also known as Vitamine B8
-pantothenic-acid_100g: also known as Vitamine B5
-silica_100g
-bicarbonate_100g
-potassium_100g
-chloride_100g
-calcium_100g
-phosphorus_100g
-iron_100g
-magnesium_100g
-zinc_100g
-copper_100g
-manganese_100g
-fluoride_100g
-selenium_100g
-chromium_100g
-molybdenum_100g
-iodine_100g
-caffeine_100g
-taurine_100g
-ph_100g : pH (no unit)
-fruits-vegetables-nuts_100g : % of fruits, vegetables and nuts (excluding potatoes, yams, manioc)
+Chaque apport correspond à la valeur de référence multipliée par la quantité, puis divisée par 100. Les totaux sont calculés avant arrondi, d’où un écart possible avec la somme des chiffres affichés. L’énergie vient du champ `energy_100g` en kJ divisé par 4,184. Le cercle représente la part relative des trois macronutriments estimée à 4, 4 et 9 kcal/g. Il peut différer de l’énergie déclarée, notamment pour les aliments contenant des fibres ou des polyols.
 
-carbon-footprint_100g : carbon footprint (as indicated on the packaging of some products)
+**Vérifier l’étiquette.** L’extrait est historique. Une marque, une recette et les apports peuvent avoir changé. L’archive ne distingue pas systématiquement 100 g de 100 ml. L’unité proposée est déduite du conditionnement et de la catégorie lorsqu’ils existent, avec le gramme par défaut. La modifier indique la base de l’étiquette sans conversion de densité. Choisir la bonne préparation, par exemple du riz cuit pour une portion pesée après cuisson.
 
-nutrition-score-fr_100g : Nutri-Score - Nutrition score derived from the UK FSA score and adapted for the French market (formula defined by the team of Professor Hercberg)
-nutrition-score-uk_100g : nutrition score defined by the UK Food Standards Administration (FSA)
+### Résultat de l’import de référence
+
+| Étape | Effectif |
+| --- | ---: |
+| Lignes hors en-tête | 320 772 |
+| Fiches après réparation de 23 coupures dans les coordonnées | 320 749 |
+| Nom ou code inexploitable | 17 765 |
+| Au moins un des quatre apports manquant | 64 932 |
+| Valeur hors limites ou invalide | 298 |
+| Somme ou énergie incohérente | 2 363 |
+| **Produits conservés** | **235 391** |
+| Dont vendus en France | 46 403 |
+
+Le nettoyage conserve les zéros déclarés, les codes-barres avec zéros initiaux et les valeurs élevées admissibles. Il ne remplace aucun nutriment par une médiane. Le fichier historique avec imputation contenait 44 568 fiches à 3,1 g de protéines sur 62 728. Le nouveau catalogue en compte 418 sur 235 391. La sélection des produits diffère également entre les deux traitements.
+
+## Reproduire et développer
+
+- [Nettoyage](projet_2_nettoyage.ipynb) reconstruit le catalogue, justifie les seuils et vérifie les exclusions.
+- [Analyse](projet_2_analyse.ipynb) calcule les quartiles, compare les catégories PNNS et fait varier une portion de riz dans un repas.
+- [Catalogue](nutrination/catalog.py) lit le TSV en séquence, crée l’index SQLite et exécute les recherches avec paramètres.
+- [Serveur](nutrination/server.py) expose les fichiers autorisés et la recherche en lecture seule. [Calculs](nutrination/static/meals.js) et [interface](nutrination/static/app.js) s’exécutent dans le navigateur.
+
+Les notebooks sont fournis avec leurs résultats. Pour les réexécuter, ouvrir Jupyter depuis la racine du dépôt dans un environnement disposant d’IPython et d’ipykernel. Le premier notebook peut aussi comparer l’ancien export si Git LFS l’a récupéré.
+
+Les tests Python et JavaScript utilisent des données de test autonomes. Node.js 20 ou plus récent est nécessaire uniquement pour les tests JavaScript.
+
+```sh
+python3 -m unittest discover -s tests -v
+node --test tests/meals.test.mjs
+```
+
+**Exemple de contrôle.** Le déjeuner avec 150 g de blanc de poulet Delhaize, 100 g de riz basmati cuit surgelé Picard et 120 g de brocolis Saint Eloi affiche 347 kcal, 34,7 g de protéines, 34 g de glucides et 7,9 g de lipides. Les références et les calculs sont détaillés dans le notebook d’analyse.
+
+## Source
+
+Données issues de la [base Open Food Facts](https://world.openfoodfacts.org/data), contributrices et contributeurs d’Open Food Facts, sous [licence ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Le [dictionnaire d’origine du dépôt](docs/champs-openfoodfacts.md) et la [description des champs](https://world.openfoodfacts.org/data/data-fields.txt) précisent les unités.

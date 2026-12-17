@@ -1,0 +1,235 @@
+:root {
+  --bg: oklch(97.8% .007 117);
+  --paper: oklch(99.9% .002 134);
+  --ink: oklch(26% .029 165);
+  --muted: oklch(47% .023 155);
+  --line: oklch(90.5% .012 143);
+  --green: oklch(39% .082 165);
+  --dark: oklch(33% .062 166);
+  --mint: oklch(94.5% .029 143);
+  --hover: oklch(91% .046 144);
+  --error: oklch(47% .16 32);
+  --radius: 21px;
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body,h1,h2,h3,p,dl,dd { margin: 0 }
+button,input,select { color: inherit; font: inherit; border: 0; background: none; padding: 0 }
+button,select,input[type="checkbox"],label.filter { cursor: pointer }
+button {
+  display: inline-flex; gap: .5rem; justify-content: center; align-items: center;
+  font-size: .92rem; font-weight: 580; min-height: 42px; min-width: 42px;
+  border-radius: 12px; transition: background-color .16s ease-out, color .16s ease-out;
+}
+button:hover { background: var(--mint); color: var(--green) }
+button:active { background: var(--hover) }
+button:disabled { opacity: .4; cursor: default }
+a { color: var(--green) }
+:focus-visible, .picker:focus-within { outline: 3px solid oklch(62% .15 249); outline-offset: 3px }
+[hidden],.short,.mobile-bar,#back,.print-only { display: none !important }
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; flex-shrink: 0 }
+.wrap { width: min(1120px, 92%); margin: 0 auto }
+.top { background-color: var(--paper); border-bottom: 1px solid var(--line) }
+.top-inner,.spread,.toolbar,.calendar,.picker,.subnav,.modes,.filter,.brand,.storage,.search,.quantity,.base { display: flex; align-items: center }
+.top-inner,.spread,.toolbar,.subnav { justify-content: space-between; gap: 12px }
+.top-inner { min-height: 75px }
+.brand { font-size: 1.45rem; font-weight: 790; letter-spacing: -.055em; gap: 9px; color: var(--dark) }
+.picker { position: relative; justify-content: center; gap: 9px; font-size: .95rem; font-weight: 590; padding: 8px; border-radius: 10px }
+.picker:hover { background: var(--mint) }
+.picker input { width: 100%; height: 100%; position: absolute; inset: 0; cursor: pointer; opacity: 0 }
+.picker input::-webkit-calendar-picker-indicator { width: 100%; height: 100%; cursor: pointer; position: absolute; inset: 0 }
+.calendar button { color: var(--muted) }
+.toolbar { margin: 34px 0 23px }
+h1 { font-size: 2rem; letter-spacing: -.05em; font-weight: 730; line-height: 1.15 }
+h2 { font-size: 1.24rem; letter-spacing: -.035em; font-weight: 680 }
+h3 { font-size: 1rem; letter-spacing: -.019em; font-weight: 640; line-height: 1.35; overflow-wrap: anywhere }
+.outline { background: var(--paper); border: 1px solid var(--line); padding: 0 16px; color: var(--green) }
+.primary,.outline[aria-expanded=true] { background: var(--green); color: var(--paper); padding: 0 18px }
+.primary:hover,.primary:active { background: var(--dark); color: var(--paper) }
+.text-btn { color: var(--green); padding: 0 8px; font-size: .88rem; gap: 4px }
+.text-btn .icon { width: 17px }
+#meals { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; background: oklch(93.7% .011 133); padding: 5px; border-radius: 17px; margin-bottom: 28px }
+#meals button { min-height: 48px; color: var(--muted); font-size: .97rem; gap: 10px }
+#meals button:hover { color: var(--ink); background: var(--bg) }
+#meals button[aria-pressed=true] { background: var(--paper); color: var(--green); box-shadow: 0 1px 5px #1a402812; font-weight: 680 }
+#meals button[aria-pressed=true] .icon { stroke: oklch(63% .15 64); fill: oklch(91% .11 83) }
+#workspace { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(350px,1fr); gap: 32px; align-items: start }
+.surface,.search { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius) }
+.search { padding: 0 18px; gap: 13px; color: var(--muted); border-radius: 15px; border-color: oklch(84% .02 142) }
+.search .icon { width: 23px; height: 23px }
+.search input { width: 100%; min-width: 0; height: 56px; padding: 0; color: var(--ink); outline: none }
+.search:focus-within,.quantity:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--mint) }
+.search input::placeholder { color: var(--muted) }
+.subnav { margin: 11px 0 16px; border-bottom: 1px solid var(--line) }
+.modes { gap: 24px }
+.modes button { border-radius: 0; min-height: 46px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px }
+.modes button:hover { background: none; color: var(--green) }
+.modes [aria-pressed=true] { color: var(--green); border-color: currentColor; font-weight: 690 }
+.modes .icon { width: 17px }
+.filter { gap: 8px; font-size: .86rem; color: var(--muted); min-height: 42px }
+.filter input { accent-color: var(--green); width: 16px; height: 16px; margin: 0 }
+.list-head { margin: 0 0 10px }
+.list-head .text-btn { margin-right: -6px }
+#products { padding: 0 20px; transition: opacity .16s ease-out }
+#products[aria-busy=true] { opacity: .55; min-height: 150px; pointer-events: none }
+.product { display: grid; grid-template-columns: 52px minmax(0,1fr) auto 42px 42px; gap: 13px; align-items: center; padding: 16px 0 }
+.product+.product, .item+.item { border-top: 1px solid var(--line) }
+.food { width: 100%; display: block }
+.muted,.macros,.storage,.note,footer,.message { color: var(--muted) }
+.muted,.macros { font-size: .82rem; margin-top: 2px; overflow-wrap: anywhere }
+.product .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.product strong,.item strong { font-size: .92rem; font-weight: 630; white-space: nowrap }
+.love,.remove { color: var(--muted) }
+.love[aria-pressed=true],.remove:hover,[aria-invalid=true],#entry-error,#warning { color: var(--error) }
+.love[aria-pressed=true] .icon { fill: currentColor }
+.add { border-radius: 50%; background: var(--mint); color: var(--green) }
+.add:hover,.add:focus-visible { background: var(--green); color: var(--paper) }
+.add .icon { width: 22px; height: 22px; stroke-width: 2.2 }
+.note { margin: 16px 0; font-size: .83rem; line-height: 1.55; max-width: 74ch }
+.message { padding: 40px 12px; text-align: center }
+#more,#retry { margin: 18px auto 0; display: flex }
+#plate { position: sticky; top: 20px; min-width: 0 }
+.plate-content { overflow: hidden }
+.balance { padding: 23px 26px 26px; background: var(--dark); color: var(--paper) }
+.balance h2 { font-size: 1.31rem }
+#portion-count { color: oklch(88% .033 155); font-size: .86rem; white-space: nowrap }
+#nutrition { display: flex; gap: 9%; margin-top: 23px; align-items: center }
+.ring { width: 37%; position: relative; flex: none }
+.ring svg { display: block; transform: rotate(-90deg); fill: none; stroke-width: 9px; stroke: #ffffff29 }
+.ring div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-size: .8rem; color: oklch(88% .03 147) }
+.ring strong { color: var(--paper); font-size: 1.72rem; line-height: 1.2; letter-spacing: -.045em }
+.protein { --nutrient: oklch(85% .14 140) }
+.carbs { --nutrient: oklch(84% .14 80) }
+.fat { --nutrient: oklch(80% .096 245) }
+.ring circle[class] { stroke: var(--nutrient) }
+dl { flex: 1; font-size: .92rem }
+dl div { display: flex; justify-content: space-between; gap: 6px; padding: 8px 0 }
+dt { display: flex; align-items: center; gap: 8px }
+dt:before { content: ""; width: 9px; height: 9px; background: var(--nutrient); border-radius: 50% }
+dd { font-weight: 655; white-space: nowrap }
+#items { padding: 0 24px }
+.empty { text-align: center; padding: 34px 0 41px }
+.dish { width: 134px; margin-bottom: 12px }
+.empty h3 { font-size: 1.1rem }
+.empty p { font-size: .9rem; color: var(--muted); margin: 7px auto 0; max-width: 28ch }
+.item { padding: 12px 0 18px }
+.item .muted { margin: -4px 42px 12px 0 }
+.remove { margin-right: -9px }
+.remove .icon { width: 18px }
+.quantity { border: 1px solid var(--line); border-radius: 10px; height: 42px }
+.quantity input { width: 82px; height: 100%; text-align: center; outline: none; font-weight: 600 }
+.quantity select { width: 60px; padding: 0 4px; height: 100%; color: var(--muted); border-left: 1px solid var(--line) }
+.storage { margin: 16px 0; justify-content: center; font-size: .82rem; gap: 8px }
+.storage .icon { width: 17px }
+#entry,#day { padding: 20px 24px; margin-bottom: 20px }
+#entry label { display: grid; font-size: .86rem; gap: 5px; margin-top: 10px }
+#entry input,#entry select { border: 1px solid var(--line); border-radius: 9px; min-width: 0; padding: 9px; font-size: 1rem }
+#entry .save-entry { display: flex; align-items: center; gap: 8px; min-height: 34px; cursor: pointer }
+.save-entry input { width: 17px; height: 17px; accent-color: var(--green); margin: 0 }
+#entry-error,#warning { margin: 12px 0 }
+.base { gap: 10px; margin-top: 12px; font-size: .91rem }
+#fields { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px }
+#fields label { min-width: 0 }
+table { width: 100%; border-collapse: collapse; text-align: right; font-size: .92rem; margin-top: 14px }
+th,td { padding: 9px 5px; border-bottom: 1px solid var(--line) }
+th:first-child { text-align: left }
+th { font-weight: 590 }
+tbody tr:last-child { background: var(--mint); font-weight: 680 }
+footer { margin: 32px 0; padding-top: 20px; border-top: 1px solid var(--line); font-size: .8rem }
+#toast:not(:empty) { position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: 24px; max-width: min(90%,520px); width: max-content; padding: 12px 18px; background: var(--ink); color: var(--paper); box-shadow: 0 4px 20px #16382724; border-radius: 13px; font-size: .92rem; pointer-events: none; overflow-wrap: anywhere }
+@media (max-width: 1020px) {
+  #workspace { gap: 20px; grid-template-columns: minmax(0,1fr) 340px }
+  .wrap { width: 94% }
+  .balance { padding: 20px }
+  #nutrition { gap: 6% }
+  .product { grid-template-columns: 43px minmax(0,1fr) auto 42px 42px; gap: 6px }
+  #products { padding: 0 12px }
+  .macros { font-size: .77rem }
+  .product .info { min-width: 0 }
+}
+@media (max-width: 840px) {
+  .wrap { width: min(92%,660px) }
+  .toolbar { margin: 22px 0 18px }
+  #workspace { display: block }
+  #plate { position: static }
+  #workspace:not(.show-plate) #plate,.show-plate #library { display: none }
+  #back { display: flex !important; margin: 0 auto 20px }
+  .mobile-bar { display: block !important; position: fixed; bottom: 0; left: 0; width: 100%; background: var(--paper); border-top: 1px solid var(--line); padding: 11px 4% calc(11px + env(safe-area-inset-bottom)); z-index: 2 }
+  #toggle-plate { display: flex; width: 100%; max-width: 660px; margin: 0 auto; min-height: 50px; font-size: 1rem }
+  #toggle-plate span { display: flex; align-items: center; gap: 8px }
+  #toast:not(:empty) { bottom: calc(84px + env(safe-area-inset-bottom)) }
+  main { padding-bottom: 85px }
+  #nutrition { gap: 10% }
+  .ring { max-width: 158px }
+  #meals button { gap: 6px; font-size: .86rem }
+  #meals { margin-bottom: 20px }
+}
+@media (max-width: 600px) {
+  .brand { font-size: 1.12rem; gap: 5px }
+  .brand img { width: 27px; height: 27px }
+  .calendar button { min-width: 34px }
+  .picker { font-size: .82rem; gap: 5px; padding: 6px 0 }
+  .picker .icon { width: 16px }
+  .top-inner { min-height: 61px; gap: 0 }
+  h1 { font-size: 1.62rem }
+  h2 { font-size: 1.08rem }
+  .outline { padding: 0 11px; font-size: .83rem; gap: 6px }
+  #summary .icon { width: 17px }
+  .long { display: none }
+  .short { display: inline !important }
+  #meals { gap: 3px; padding: 4px; border-radius: 15px }
+  #meals button { flex-direction: column; min-height: 58px; gap: 3px; font-size: .8rem }
+  .search { gap: 9px; padding: 0 13px }
+  .search input { height: 50px; text-overflow: ellipsis }
+  .modes { gap: 14px }
+  .modes button,.text-btn { font-size: .82rem; gap: 4px }
+  .filter { font-size: .76rem; gap: 5px }
+  .subnav { margin: 6px 0 10px; gap: 4px }
+  .list-head { margin-bottom: 5px }
+  .product { grid-template-columns: 39px minmax(0,1fr) 38px 40px; gap: 0 6px; padding: 14px 0; align-items: center }
+  .product .food { grid-row: 1/3; align-self: start; margin-top: 3px }
+  .product .info { display: contents }
+  .product h3,.product .muted,.product strong { grid-column: 2 }
+  .product h3 { font-size: .96rem }
+  .product .muted { font-size: .78rem }
+  .product .macros { grid-area: 4/2/5/5; font-size: .74rem }
+  .product strong { grid-row: 3; font-size: .84rem; margin-top: 4px }
+  .product .love,.product .add { grid-row: 1/4; min-width: 40px; min-height: 40px }
+  .love { grid-column: 3 }
+  .add { grid-column: 4 }
+  #entry,#day { padding: 12px }
+  #day h2 { font-size: .97rem }
+  table { font-size: .74rem }
+  th,td { padding: 8px 3px }
+  td { white-space: nowrap }
+  #items { padding: 0 18px }
+  #nutrition { gap: 7% }
+  dl { font-size: .86rem }
+  .ring strong { font-size: 1.45rem }
+}
+@media (max-width: 380px) {
+  .picker .icon,.modes .icon,#summary .icon,.product .food { display: none }
+  .calendar button { min-width: 28px }
+  .product { grid-template-columns: 0 minmax(0,1fr) 38px 40px }
+  .filter { font-size: .72rem }
+  .balance { padding: 16px }
+  #nutrition { gap: 4% }
+  .ring { width: 32% }
+  dl { font-size: .8rem }
+  .ring strong { font-size: 1.2rem }
+  #day { padding: 8px }
+  table { font-size: .68rem }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+@media print {
+  :root { background: none }
+  .wrap { width: 100% }
+  .calendar,.toolbar,#print,#workspace,#meals,#warning,.mobile-bar,#toast { display: none !important }
+  main { padding: 0 }
+  #day,.print-only { display: block !important; border: none; padding: 12px 0 }
+  .print-only h3 { margin-top: 18px; break-after: avoid }
+  .print-only p { font-size: .9rem; margin-top: 5px; overflow-wrap: anywhere }
+}
