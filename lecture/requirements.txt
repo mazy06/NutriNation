@@ -1,0 +1,4 @@
+# Rendu HTML uniquement, sans exécuter les calculs des notebooks.
+nbconvert==7.18.0
+beautifulsoup4==4.15.0
+Pygments==2.21.0

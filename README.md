@@ -115,6 +115,23 @@ Depuis la racine du dépôt, exécuter toutes les cellules dans l’ordre pour l
 
 L’étude 2026 ajoute un contrôle des valeurs secondaires aux alertes utilisées par l’application. Les sucres, saturés, fibres ou teneurs en sel incohérents deviennent manquants, sans effacer les quatre apports principaux. Une somme de repas reste indisponible pour le seul nutriment dont la valeur manque.
 
+### Lire le code dans les pages HTML
+
+Chaque page réunit deux vues. **Lecture** affiche les explications, les graphiques et les tableaux. **Notebook** révèle aussi les cellules Python dans leur ordre d’exécution, y compris les fonctions de préparation. Le sélecteur reste accessible pendant le défilement. Le choix de vue suit les liens entre les cinq études.
+
+- **Voir le code** sous un résultat affiche sa cellule. Revenir immédiatement à **Lecture** ramène à la position précédente.
+- **Aller à une cellule** permet de rejoindre une entrée numérotée. Le chevron la replie et **Copier** récupère son texte sans les numéros de ligne.
+- **Télécharger .ipynb** enregistre le notebook correspondant avec ses résultats. Ouvrir ce fichier dans Jupyter pour modifier ou réexécuter le Python. Les pages HTML sont consultables hors ligne.
+
+Pour régénérer les cinq pages à partir des notebooks enregistrés, utiliser l’environnement Python indiqué ci-dessus. La génération n’exécute aucune cellule et ne nécessite pas les archives de données.
+
+```sh
+.venv/bin/python -m pip install -r lecture/requirements.txt
+.venv/bin/python lecture/generer.py --sortie ../Lecture
+```
+
+Le [générateur](lecture/generer.py) incorpore le code, les sorties et une copie du fichier Jupyter dans chaque page. Après modification d’un notebook, enregistrer ses nouveaux résultats dans Jupyter et relancer la génération. Conserver les cinq pages dans le même dossier pour la navigation.
+
 ### Conservation et renouvellement des données
 
 Les manifestes [2017](data/extraits/2017/manifest.json) et [2026](data/extraits/2026-12-17/manifest.json) donnent les empreintes SHA-256 et les effectifs. L’archive mondiale de 2026 reste sur ce Mac dans `data/sources/2026-12-17/products.tsv.gz` (1,57 Go, hors Git). L’extrait versionné en conserve les 20 champs nécessaires à l’étude France. Le chargement contrôle son empreinte et le nombre de fiches.
