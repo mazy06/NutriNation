@@ -1,4 +1,4 @@
-import {addFood, dateKey, isFood, meals, nutrients, portion, totals} from "./meals.js";
+import {formatAmount as fmt, sameFood, addFood, dateKey, isFood, meals, nutrients, portion, totals} from "./meals.js";
 
 const paths = {
   calendar: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2",
@@ -19,7 +19,8 @@ const paths = {
 const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (n, decimals = 1) => n.toLocaleString("fr-FR", {maximumFractionDigits: decimals});
+const origin = p => p.code.startsWith("local-") ? "" : p.edition === "2026" ? " · 2026" : " · 2017";
+const checkLabel = p => p.check ? '<span class="verify">Vérifiez les valeurs sur l’emballage</span>' : "";
 const grams = n => fmt(n) + " g";
 const energy = n => fmt(n, 0) + " kcal";
 const dateLong = date => date.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
@@ -144,7 +145,7 @@ function renderBalance() {
   $("day-content").innerHTML = `<table><thead><tr><th>Repas</th><th>kcal</th><th>Prot.</th><th>Gluc.</th><th>Lip.</th></tr></thead><tbody>${rows.map(([label, t]) =>
     `<tr><th scope="row">${label}</th><td>${fmt(t.kcal,0)}</td>${macros.map(k=>`<td>${grams(t[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>
     <div class="print-only">${Object.entries(meals).map(([id,[label]]) => day[id].length ?
-      `<h3>${label}</h3>${day[id].map(p=>`<p>${esc(p.name)} · ${esc(p.brand)} · ${fmt(p.amount,2)} ${p.unit} · ${energy(totals([p]).kcal)}</p>`).join("")}` : "").join("")}</div>`;
+      `<h3>${label}</h3>${day[id].map(p=>`<p>${esc(p.name)} · ${esc(p.brand)}${origin(p)} · ${fmt(p.amount,2)} ${p.unit} · ${energy(totals([p]).kcal)}</p>`).join("")}` : "").join("")}</div>`;
 }
 const emptyDish = `<svg class="dish" viewBox="0 0 168 115" aria-hidden="true">
   <ellipse cx="83" cy="101" rx="63" ry="6" fill="#e2ece2"/>
@@ -163,7 +164,7 @@ function renderPlate() {
   $("items").innerHTML = day[active].length ? day[active].map((p,i) =>
     `<div class="item" data-index="${i}"><div class="spread"><h3>${esc(p.name)}</h3>
     <button class="remove" aria-label="Retirer ${esc(p.name)}">${icon("trash")}</button></div>
-    <p class="muted">${esc(p.brand || p.code)}</p><div class="spread">
+    <p class="muted">${esc(p.brand || p.code)}${origin(p)}</p>${checkLabel(p)}<div class="spread">
     <div class="quantity"><input aria-label="Quantité de ${esc(p.name)}" inputmode="decimal" maxlength="8" value="${String(p.amount).replace(".", ",")}">
     <select aria-label="Unité de référence de ${esc(p.name)}" title="Choisissez la base de l’étiquette, sans conversion de poids">
     ${["g","ml"].map(u=>`<option ${u === p.unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
@@ -229,27 +230,27 @@ function foodIcon(name) {
   const [,bg,svg] = drawings.find(([test])=>test.test(name));
   return `<svg class="food" aria-hidden="true" viewBox="0 0 52 52"><circle cx="26" cy="26" r="26" fill="${bg}"/><g stroke="#515b43" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none">${svg}</g></svg>`;
 }
-const liked = code => favorites.some(f => f.code === code);
+const liked = food => favorites.some(f => sameFood(f,food));
 function drawResults() {
   const rows = results.map((p,i) => {
-    const saved = liked(p.code);
+    const saved = liked(p);
     const name = esc(p.name);
     return `<div data-index="${i}" class="product">${foodIcon(p.name)}
       <div class="info"><h3>${name}</h3>
-      <p class="muted" title="${esc(p.code)}">${esc(p.brand || p.code)} · 100 ${p.unit}</p>
-      <p class="macros">Prot. ${grams(p.protein)} · Gluc. ${grams(p.carbs)} · Lip. ${grams(p.fat)}</p></div>
+      <p class="muted" title="${esc(p.code)}">${esc(p.brand || p.code)} · 100 ${p.unit}${origin(p)}</p>
+      <p class="macros">Prot. ${grams(p.protein)} · Gluc. ${grams(p.carbs)} · Lip. ${grams(p.fat)}${checkLabel(p)}</p></div>
       <strong>${energy(p.kcal)}</strong>
       <button class="love" aria-pressed="${saved}" aria-label="Favori, ${name}" title="Favori">${icon("heart")}</button>
       <button class="add" aria-label="Ajouter 100 ${p.unit} de ${name}" title="Ajouter 100 ${p.unit}">${icon("plus")}</button></div>`;
   }).join("");
   const message = favoritesOnly && !favorites.length ? "Utilisez le cœur pour retrouver vos aliments ici." :
-    "Aucun aliment trouvé. Essayez un autre nom, retirez le filtre ou utilisez la saisie manuelle.";
+    "Aucun aliment trouvé. Essayez un autre nom, changez de catalogue ou utilisez la saisie manuelle.";
   $("products").innerHTML = rows || `<p class="message">${message}</p>`;
 }
 function add(p) {
   if (!addFood(day[active], p)) return notify("La portion maximale est de 10 000 par aliment.");
   commit();
-  const unit = day[active].find(item => item.code === p.code).unit;
+  const unit = day[active].find(item => sameFood(item,p)).unit;
   notify(`+ 100 ${unit} · ${p.name}`);
 }
 $("products").onclick = e => {
@@ -259,13 +260,13 @@ $("products").onclick = e => {
   const index = Number(button.closest(".product").dataset.index);
   const p = results[index];
   if (button.classList.contains("love")) {
-    if (liked(p.code)) favorites = favorites.filter(f=>f.code !== p.code);
+    if (liked(p)) favorites = favorites.filter(f=>!sameFood(f,p));
     else favorites.push(p);
     save("favorites", favorites);
     if (favoritesOnly) {
       refresh();
       ($("products").querySelectorAll(".love")[index] || $("stars")).focus({preventScroll:true});
-    } else button.setAttribute("aria-pressed", liked(p.code));
+    } else button.setAttribute("aria-pressed", liked(p));
   } else add(p);
 };
 const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("œ","oe");
@@ -275,15 +276,16 @@ async function refresh(more=false) {
   const request = new AbortController();
   controller = request;
   const query = $("query").value.trim();
-  const fr = $("france").checked;
+  const edition = $("edition").value.slice(0,4);
+  const fr = $("edition").value !== "2017";
   $("library-title").textContent = favoritesOnly ? "Mes favoris" : query ? "Résultats" : "Suggestions";
   $("more").hidden = true;
   $("products").setAttribute("aria-busy","true");
   try {
     if (favoritesOnly) {
-      results = favorites.filter(p => (!fr || p.france) && fold([p.name,p.brand,p.code].join(" ")).includes(fold(query)));
+      results = favorites.filter(p => fold([p.name,p.brand,p.code].join(" ")).includes(fold(query)));
     } else {
-      const params = new URLSearchParams({q:query, meal:active, fr:fr?"1":"0", offset:more?results.length:0});
+      const params = new URLSearchParams({q:query, meal:active, edition, fr:fr?"1":"0", offset:more?results.length:0});
       const response = await fetch("/api/products?" + params, {signal:request.signal});
       if (!response.ok) throw new Error();
       const data = await response.json();
@@ -306,10 +308,14 @@ $("query").oninput = () => {
   $("more").hidden = true;
   timer = setTimeout(refresh, 180);
 };
-$("france").onchange = () => refresh();
+$("edition").onchange = () => {
+  save("edition", {value: $("edition").value});
+  refresh();
+};
 $("more").onclick = () => refresh(true);
 function toggleFavorites(value) {
   favoritesOnly = value;
+  $("edition").hidden = value;
   $("stars").setAttribute("aria-pressed", value);
   $("catalog").setAttribute("aria-pressed", !value);
   refresh();
@@ -347,5 +353,20 @@ $("entry").onsubmit = e => {
   form.reset();
   showEntry(false);
 };
-setDate(dateKey(date));
-selectMeal(active);
+async function initialize() {
+  setDate(dateKey(date));
+  try {
+    const response = await fetch("/api/editions");
+    if (response.ok && (await response.json()).available.includes("2026")) {
+      const modern = $("edition").options[0];
+      modern.disabled = modern.hidden = false;
+      $("edition").value = "2026";
+    }
+  } catch { /* La recherche affiche le message de reconnexion. */ }
+  const last = load("edition", {}).value;
+  if (Array.from($("edition").options).some(o=>!o.disabled && o.value===last)) {
+    $("edition").value = last;
+  }
+  selectMeal(active);
+}
+initialize();

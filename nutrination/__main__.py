@@ -6,6 +6,7 @@ import webbrowser
 
 from .catalog import build, ensure_catalog
 from .server import STATIC, make_server
+from .snapshot import EXTRACT, RECENT_DATABASE, prepare_recent
 
 
 def running_here(port):
@@ -33,11 +34,20 @@ def main():
         print("Vérification du catalogue local… Le premier import prend quelques instants.", flush=True)
         stats = build() if args.build else ensure_catalog()
         print(f"{stats['products']:,} produits disponibles.".replace(",", " "))
+        recent = None
+        if EXTRACT.exists() and EXTRACT.stat().st_size > 500:
+            try:
+                print("Vérification de l’édition France 2026…", flush=True)
+                _, counts = prepare_recent()
+                recent = RECENT_DATABASE
+                print(f"{counts['products']:,} références de France en 2026.".replace(",", " "))
+            except (OSError, sqlite3.Error, ValueError) as error:
+                print(f"Édition récente indisponible. {error}")
         if args.build:
             return
         url = f"http://127.0.0.1:{args.port}/"
         try:
-            httpd = make_server(args.port)
+            httpd = make_server(args.port, recent=recent)
         except OSError as error:
             if error.errno == errno.EADDRINUSE and args.open and running_here(args.port):
                 print(f"NutriNation est déjà ouvert sur {url}")

@@ -24,6 +24,12 @@ export function totals(items) {
   return sum;
 }
 
+// Évite qu’une imprécision binaire, par exemple 22,549999999999997,
+// fasse basculer l’arrondi de l’affichage. Les calculs gardent la valeur brute.
+export function formatAmount(n, decimals = 1) {
+  return Number(n.toPrecision(14)).toLocaleString("fr-FR", {maximumFractionDigits: decimals});
+}
+
 export function isFood(food) {
   return food && typeof food.name === "string" && food.name.trim() &&
     typeof food.brand === "string" && typeof food.code === "string" &&
@@ -34,8 +40,13 @@ export function isFood(food) {
     (food.kcal > 0 || food.protein + food.carbs + food.fat <= 1);
 }
 
+// Les anciennes sauvegardes sans millésime utilisent les valeurs du catalogue de 2017.
+export function sameFood(a, b) {
+  return a.code === b.code && (a.edition ?? "2017") === (b.edition ?? "2017");
+}
+
 export function addFood(items, food) {
-  const existing = items.find(item => item.code === food.code);
+  const existing = items.find(item => sameFood(item, food));
   if (existing) {
     const next = portion((existing.amount + 100).toFixed(2));
     if (next === null) return false;

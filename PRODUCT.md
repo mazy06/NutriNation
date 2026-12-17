@@ -10,7 +10,7 @@ Une personne prépare un repas, téléphone posé sur le plan de travail éclair
 
 ## Ton et principes
 
-L’interface est simple, lisible et factuelle. Elle indique la base de calcul et les unités à chaque étape. Elle n’attribue aucun objectif nutritionnel par défaut. Les chiffres proviennent du catalogue historique et peuvent différer des étiquettes actuelles.
+L’interface est simple, lisible et factuelle. Elle indique la base de calcul et les unités à chaque étape. Elle n’attribue aucun objectif nutritionnel par défaut. L’année du catalogue accompagne chaque référence. Les chiffres peuvent différer des étiquettes actuelles. Un changement d’édition doit préserver les portions et les valeurs déjà enregistrées.
 
 ## Accessibilité
 

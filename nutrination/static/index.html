@@ -51,7 +51,11 @@
             <button id="catalog" aria-pressed="true">Catalogue</button>
             <button id="stars" aria-pressed="false"><span data-icon="heart"></span>Favoris</button>
           </div>
-          <label class="filter"><input type="checkbox" id="france">Vendus en France</label>
+          <select id="edition" class="filter" aria-label="Édition du catalogue et pays de vente">
+            <option value="2026" hidden disabled>France · 2026</option>
+            <option value="2017-fr">France · 2017</option>
+            <option value="2017" selected>Monde · 2017</option>
+          </select>
         </div>
         <div class="list-head spread">
           <h2 id="library-title">Suggestions</h2>
@@ -85,7 +89,7 @@
       </aside>
     </div>
     <div class="mobile-bar"><button class="primary spread" id="toggle-plate"></button></div>
-    <footer>Source <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · Archive du projet · ODbL · Apports estimés</footer>
+    <footer>Source <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · ODbL · Apports estimés</footer>
   </main>
   <div id="toast" role="status"></div>
 </body>

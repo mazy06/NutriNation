@@ -1,0 +1,12 @@
+{
+  "date_derniere_modification": "2017-04-21",
+  "origine": "https://github.com/mazy06/NutriNation/blob/71e7a9e/openfoodfacts.csv",
+  "source_bytes": 847427235,
+  "source_sha256": "fc00a324979d1a6bf200795b337dc08c12140ad7cddf41fe2e49557ad2cd06e4",
+  "columns": 162,
+  "total": 320749,
+  "france": 98462,
+  "filter": "en:france dans countries_tags",
+  "licence": "ODbL 1.0",
+  "attribution": "Open Food Facts et ses contributeurs"
+}

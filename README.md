@@ -1,6 +1,19 @@
 # NutriNation
 
-Composer ses repas et calculer l’énergie, les protéines, les glucides et les lipides par portion, par repas et par jour. L’interface en français fonctionne hors ligne avec le fichier Open Food Facts du dépôt.
+Composer ses repas et calculer l’énergie, les protéines, les glucides et les lipides par portion, par repas et par jour. L’interface en français fonctionne hors ligne avec deux éditions d’Open Food Facts. Les fiches historiques restent consultables et les repas déjà enregistrés conservent leurs valeurs.
+
+## Deux éditions, un même calcul
+
+| Périmètre | Archive 2017 | 17 décembre 2026 |
+| --- | ---: | ---: |
+| Fiches de l’export mondial | 320 749 | 4 970 524 |
+| Fiches portant le tag de vente en France | 98 462 | 1 307 994 |
+| Références françaises avec les quatre apports admissibles | 46 403 | 905 499 |
+| Dont le conditionnement mentionne une masse sans volume | 37 065 | 319 379 |
+
+Le 21 avril 2017 est la date de dernière modification la plus récente relevée dans l’archive. Le 17 décembre 2026 est la date de dernière modification de l’export récent fournie par le serveur. Le tag France concerne le pays de vente déclaré, sans garantie de disponibilité en magasin.
+
+**Résultat de la [comparaison](projet_2_comparaison.ipynb).** Sur le périmètre de masse, l’énergie médiane des deux catalogues diffère de +6,7 kcal pour 100 g. En suivant séparément chacun des 33 376 codes retrouvés aux deux dates, la médiane des écarts est de 0 kcal. L’évolution du catalogue et les corrections des fiches peuvent modifier les résultats. Ces données ne suffisent pas à établir un changement de recette.
 
 ## Ouvrir l’application
 
@@ -12,23 +25,23 @@ Composer ses repas et calculer l’énergie, les protéines, les glucides et les
 python3 -m nutrination --open
 ```
 
-Le serveur utilise la bibliothèque standard de Python 3.10 ou plus récent avec SQLite FTS5. Aucune installation npm ou Jupyter n’est nécessaire pour l’application. Le premier lancement construit un index local de 42 Mo environ dans `.cache/`. Les lancements suivants réutilisent cet index. La commande `python3 -m nutrination --build` force sa reconstruction.
+Le serveur utilise la bibliothèque standard de Python 3.10 ou plus récent avec SQLite FTS5. Aucune installation npm ou Jupyter n’est nécessaire pour l’application. Le premier lancement construit deux index SQLite dans `.cache/` (environ 42 Mio et 209 Mio). Les lancements suivants les réutilisent. La commande `python3 -m nutrination --build` reconstruit l’index historique et vérifie l’index récent si l’extrait est présent.
 
 ### Après un nouveau clonage
 
-Les CSV sont stockés avec Git LFS. Si le fichier brut ne contient que quelques lignes de texte, récupérer les données depuis la racine du dépôt.
+Les CSV historiques et l’extrait français de 2026 sont stockés avec Git LFS. Depuis une copie de cette branche disposant des objets LFS, récupérer les données avec les commandes suivantes.
 
 ```sh
 git lfs install --local
-git lfs pull --include="openfoodfacts.csv"
+git lfs pull --include="openfoodfacts.csv,data/extraits/2026-12-17/france.tsv.gz,openfoodfacts_clean_IQR_mediane.csv"
 ```
 
-Seul le fichier brut de 847 Mo est indispensable. Les anciens exports sont conservés à titre historique. L’ancienne version du notebook exploratoire reste accessible dans l’historique Git au commit `71e7a9e`.
+L’application requiert le fichier brut de 2017 (847 Mo). L’extrait France (60 Mo) active l’édition 2026 et permet de rejouer la comparaison. L’ancien export IQR est facultatif et sert à mesurer l’effet de l’imputation historique. Les cinq CSV d’origine sont inchangés. L’ancienne version du notebook exploratoire reste accessible dans l’historique Git au commit `71e7a9e`.
 
 ## Composer un repas
 
 1. Choisir la date et le repas. Le déjeuner est affiché par défaut.
-2. Chercher un nom, une marque ou un code-barres. Le filtre **Vendus en France** utilise le pays de commercialisation déclaré. Les suggestions sont des exemples issus du catalogue.
+2. Chercher un nom, une marque ou un code-barres. Choisir **France · 2026** (par défaut si disponible), **France · 2017** ou **Monde · 2017**. Le navigateur mémorise ce choix. Le même code peut figurer deux fois dans les favoris ou le repas si les éditions diffèrent. Les anciennes sauvegardes sans année sont rattachées à 2017.
 3. Utiliser **+** pour ajouter 100 g ou 100 ml. Un second ajout augmente la quantité de 100. Sur petit écran, toucher **Voir le repas** pour modifier la portion. La virgule et le point sont acceptés, de 0,01 à 10 000 avec deux décimales au maximum.
 4. Si l’étiquette diffère ou si le produit manque, utiliser **Saisie manuelle** et recopier les quatre valeurs par 100 g ou 100 ml. Le cœur conserve les aliments fréquents dans les favoris.
 5. Ouvrir **Bilan de la journée** pour consulter et imprimer les quatre repas et leurs totaux.
@@ -39,9 +52,11 @@ Les repas et les favoris restent dans le stockage local du navigateur pour l’a
 
 Chaque apport correspond à la valeur de référence multipliée par la quantité, puis divisée par 100. Les totaux sont calculés avant arrondi, d’où un écart possible avec la somme des chiffres affichés. L’énergie vient du champ `energy_100g` en kJ divisé par 4,184. Le cercle représente la part relative des trois macronutriments estimée à 4, 4 et 9 kcal/g. Il peut différer de l’énergie déclarée, notamment pour les aliments contenant des fibres ou des polyols.
 
-**Vérifier l’étiquette.** L’extrait est historique. Une marque, une recette et les apports peuvent avoir changé. L’archive ne distingue pas systématiquement 100 g de 100 ml. L’unité proposée est déduite du conditionnement et de la catégorie lorsqu’ils existent, avec le gramme par défaut. La modifier indique la base de l’étiquette sans conversion de densité. Choisir la bonne préparation, par exemple du riz cuit pour une portion pesée après cuisson.
+**Vérifier l’étiquette.** Une fiche peut être ancienne même dans l’export récent. Une alerte signale les écarts entre l’énergie et le calcul 4/4/9 au-delà de 30 kcal et de 20 %. En 2026, elle signale aussi une erreur déclarée par Open Food Facts ou une divergence entre les champs kJ et kcal supérieure à la fois à 10 kcal et à 10 %. L’absence d’alerte ne garantit pas l’exactitude des apports.
 
-### Résultat de l’import de référence
+Les deux éditions ne distinguent pas systématiquement 100 g de 100 ml. L’unité proposée est déduite du conditionnement et de la catégorie lorsqu’ils existent, avec le gramme par défaut. La modifier indique la base de l’étiquette sans conversion de densité. Choisir la bonne préparation, par exemple du riz cuit pour une portion pesée après cuisson.
+
+### Résultat de l’import mondial de 2017
 
 | Étape | Effectif |
 | --- | ---: |
@@ -54,12 +69,13 @@ Chaque apport correspond à la valeur de référence multipliée par la quantit�
 | **Produits conservés** | **235 391** |
 | Dont vendus en France | 46 403 |
 
-Le nettoyage conserve les zéros déclarés, les codes-barres avec zéros initiaux et les valeurs élevées admissibles. Il ne remplace aucun nutriment par une médiane. Le fichier historique avec imputation contenait 44 568 fiches à 3,1 g de protéines sur 62 728. Le nouveau catalogue en compte 418 sur 235 391. La sélection des produits diffère également entre les deux traitements.
+Le nettoyage conserve les zéros déclarés, les codes-barres avec zéros initiaux et les valeurs élevées admissibles. Il ne remplace aucun nutriment par une médiane. Le fichier historique avec imputation contenait 44 568 fiches à 3,1 g de protéines sur 62 728. Le catalogue de 2017 après correction en compte 418 sur 235 391. La sélection des produits diffère également entre les deux traitements.
 
 ## Reproduire et développer
 
 - [Nettoyage](projet_2_nettoyage.ipynb) lit l’archive, répare les lignes scindées, chiffre les biais de sélection et exporte les références contrôlées dans `.cache/produits_analyse.csv.gz`.
 - [Analyse](projet_2_analyse.ipynb) étudie les 37 065 produits avec tag France et conditionnement de masse seule. Il compare les familles, les corrélations, les profils en composantes principales et les écarts entre marques avant de calculer un repas.
+- [Comparaison](projet_2_comparaison.ipynb) applique les règles de sélection à 2026, mesure les écarts entre catalogues, puis examine les codes communs et un sous-ensemble de 14 339 paires avec contrôles renforcés. Il recalcule enfin le même petit déjeuner.
 - [Catalogue](nutrination/catalog.py) lit le TSV en séquence, crée l’index SQLite et exécute les recherches avec paramètres.
 - [Serveur](nutrination/server.py) expose les fichiers autorisés et la recherche en lecture seule. [Calculs](nutrination/static/meals.js) et [interface](nutrination/static/app.js) s’exécutent dans le navigateur.
 
@@ -71,7 +87,21 @@ python3.12 -m venv .venv
 .venv/bin/python -m jupyter lab
 ```
 
-Exécuter toutes les cellules du **nettoyage**, puis celles de **l’analyse**. Les deux fichiers utilisent le même dossier de travail. Le nettoyage peut comparer l’ancien export si Git LFS l’a récupéré. Les calculs comparent des références de l’archive historique, sans pondération par ventes. Le traitement analytique conserve aussi des indicateurs de fiabilité qui ne sont pas affichés dans l’application.
+Exécuter toutes les cellules du **nettoyage**, puis de **l’analyse** et de la **comparaison**, depuis la racine du dépôt. Les deux derniers notebooks lisent la sortie du premier et peuvent être rejoués indépendamment l’un de l’autre. Les résultats décrivent les références disponibles, sans pondération par les ventes.
+
+### Conservation et renouvellement des données
+
+Les manifestes [2017](data/extraits/2017/manifest.json) et [2026](data/extraits/2026-12-17/manifest.json) donnent les empreintes SHA-256 et les effectifs. L’archive mondiale de 2026 reste sur ce Mac dans `data/sources/2026-12-17/products.tsv.gz` (1,57 Go, hors Git). L’extrait versionné en conserve les 20 champs nécessaires à l’étude France. Le chargement contrôle son empreinte et le nombre de fiches.
+
+L’[export mondial](https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz) est renouvelé régulièrement. Pour archiver une autre édition, relever sa date de publication HTTP et enregistrer le fichier compressé dans `data/sources/AAAA-MM-JJ/products.tsv.gz`. Remplacer la date dans la commande suivante.
+
+```sh
+python3 -m nutrination.snapshot AAAA-MM-JJ
+```
+
+Le [script](nutrination/snapshot.py) vérifie la largeur des lignes et crée un nouveau dossier daté avec son manifeste et son extrait. Il refuse d’écraser un dossier existant. Cette opération prépare une édition supplémentaire. L’application et les résultats commentés restent associés aux deux dates étudiées tant que leur configuration n’est pas adaptée.
+
+### Tests
 
 Les tests Python et JavaScript utilisent des données de test autonomes. Node.js 20 ou plus récent est nécessaire uniquement pour les tests JavaScript.
 
@@ -80,7 +110,9 @@ python3 -m unittest discover -s tests -v
 node --test tests/meals.test.mjs
 ```
 
-**Exemple de contrôle.** Le déjeuner avec 150 g de blanc de poulet Dulano, 100 g de lentilles cuisinées Bonduelle et 120 g de brocolis Saint Eloi affiche 292 kcal, 39,2 g de protéines, 20,2 g de glucides et 4,3 g de lipides dans l’application. Les références et les calculs sont détaillés dans le notebook d’analyse.
+**Exemple de contrôle pour 2026.** Les trois premières suggestions du petit déjeuner, 60 g de flocons d’avoine, 150 g de fromage blanc et 20 g d’amandes, donnent 407,3 kcal et 22,55 g de protéines avant l’arrondi de l’interface. Les mêmes codes et quantités donnent 410,9 kcal et 23,75 g de protéines en 2017.
+
+**Exemple de contrôle pour 2017.** Le déjeuner avec 150 g de blanc de poulet Dulano, 100 g de lentilles cuisinées Bonduelle et 120 g de brocolis Saint Eloi affiche 292 kcal, 39,2 g de protéines, 20,2 g de glucides et 4,3 g de lipides dans l’application. Les références et les calculs sont détaillés dans le notebook d’analyse.
 
 ## Source
 

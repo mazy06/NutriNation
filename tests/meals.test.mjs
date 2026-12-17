@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {addFood, dateKey, isFood, portion, totals} from "../nutrination/static/meals.js";
+import {formatAmount, addFood, dateKey, isFood, portion, totals} from "../nutrination/static/meals.js";
 
 const food = {name:"Exemple", brand:"", code:"001", unit:"g", kcal:200, protein:10, carbs:20, fat:9};
 
@@ -43,4 +43,18 @@ test("un ajout répété conserve la portion saisie et ne duplique pas la ligne"
 
 test("la clé de sauvegarde suit le jour local même à minuit", () => {
   assert.equal(dateKey(new Date(2026,0,2,0,1)), "2026-01-02");
+});
+
+test("un code commun conserve les deux bilans et accepte les anciennes sauvegardes", () => {
+  const items = [{...food, amount: 25}];
+  assert.ok(addFood(items, {...food, edition:"2017"}));
+  assert.ok(addFood(items, {...food, edition:"2026", protein:12}));
+  assert.deepEqual(items.map(p => [p.amount, p.protein]), [[125,10], [100,12]]);
+  assert.equal(totals(items).protein, 24.5);
+});
+
+test("l’arrondi des portions tient compte des imprécisions binaires", () => {
+  assert.equal(formatAmount(22.549999999999997), "22,6");
+  assert.equal(formatAmount(22.54999), "22,5");
+  assert.equal(formatAmount(22.549999999999997, 2), "22,55");
 });

@@ -1,0 +1,17 @@
+{
+  "date_export": "2026-12-17",
+  "url": "https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz",
+  "source_bytes": 1570019160,
+  "source_sha256": "9c8ea7f100e92d80be71f2159e1ddde3ebd17a93589200e262954aab7649385f",
+  "columns": 211,
+  "total": 4970524,
+  "france": 1307994,
+  "extract_columns": 20,
+  "extract_sha256": "5e836ca230c490fb0ebecfae6f37464bec174ba926b0ecc32de61d4f61b15c81",
+  "filter": "en:france dans countries_tags",
+  "licence": "ODbL 1.0",
+  "attribution": "Open Food Facts et ses contributeurs",
+  "last_modified_http": "Thu, 17 Dec 2026 10:16:21 GMT",
+  "etag_source": "c38db536b3713448fa92b0bb6cae6b18-300",
+  "url_effective": "https://openfoodfacts-ds.s3.eu-west-3.amazonaws.com/en.openfoodfacts.org.products.csv.gz"
+}

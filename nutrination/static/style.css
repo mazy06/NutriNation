@@ -70,7 +70,9 @@ h3 { font-size: 1rem; letter-spacing: -.019em; font-weight: 640; line-height: 1.
 .modes [aria-pressed=true] { color: var(--green); border-color: currentColor; font-weight: 690 }
 .modes .icon { width: 17px }
 .filter { gap: 8px; font-size: .86rem; color: var(--muted); min-height: 42px }
-.filter input { accent-color: var(--green); width: 16px; height: 16px; margin: 0 }
+select.filter { padding: 0 4px; font-weight: 590; color: var(--green); max-width: 46%; border-radius: 6px }
+.verify { display: block; color: var(--error); font-size: .79rem; white-space: normal; margin: 4px 0 }
+.item .verify { margin-bottom: 10px }
 .list-head { margin: 0 0 10px }
 .list-head .text-btn { margin-right: -6px }
 #products { padding: 0 20px; transition: opacity .16s ease-out }

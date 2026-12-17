@@ -1,6 +1,7 @@
 """Construit, vérifie et interroge le catalogue local sans modifier l'export source."""
 
 import csv
+import gzip
 import json
 import math
 import re
@@ -92,11 +93,24 @@ def ingest(db, source):
         );
         CREATE TABLE metadata (data TEXT NOT NULL);
     """)
-    with source.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.reader(stream, delimiter="\t")
+    recent = source.suffix == ".gz"
+    opener = gzip.open if recent else open
+    if recent:
+        db.execute("""CREATE TABLE audit (
+            code TEXT PRIMARY KEY, quantity TEXT, modified INTEGER, created INTEGER,
+            kcal_label REAL, error_tags INTEGER, sugars REAL, salt REAL
+        )""")
+    with opener(source, "rt", encoding="utf-8-sig", newline="") as stream:
+        reader = csv.reader(stream, delimiter="\t", quoting=csv.QUOTE_NONE if recent else csv.QUOTE_MINIMAL)
         header = next(reader, [])
         if header and header[0].startswith("version https://git-lfs.github.com/"):
             raise ValueError("Pointeur Git LFS détecté. Lancez git lfs pull --include=openfoodfacts.csv")
+        if recent:
+            # La lettre reste celle de sa propre édition. Ne pas comparer les notes entre années.
+            header = ["nutrition_grade_fr" if h == "nutriscore_grade" else h for h in header]
+            extra = ["quantity", "last_modified_t", "created_t", "energy-kcal_100g",
+                     "data_quality_errors_tags", "sugars_100g", "salt_100g"]
+            audit_index = [header.index(field) for field in extra]
         missing = set(FIELDS) - set(header)
         if missing:
             raise ValueError("Colonnes manquantes dans l’export tabulé : " + ", ".join(sorted(missing)))
@@ -111,6 +125,12 @@ def ingest(db, source):
                 ON CONFLICT(code) DO NOTHING
             """, product)
             if cursor.rowcount:
+                if recent:
+                    quantity, modified, created, label, tags, sugars, salt = (row[i] for i in audit_index)
+                    db.execute("INSERT INTO audit VALUES (?,?,?,?,?,?,?,?)", (
+                        product[0], quantity, modified or None, created or None, label or None,
+                        int(bool(clean_text(tags))), sugars or None, salt or None,
+                    ))
                 counts["products"] += 1
                 counts["france"] += product[3]
             else:
