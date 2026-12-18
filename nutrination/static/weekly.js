@@ -1,3 +1,4 @@
+import {createPlanner} from "./planner.js";
 import {dateKey, formatAmount as fmt, isRecipe, meals, portion} from "./meals.js";
 import {normalize, purchases} from "./basket.js";
 import {quantity} from "./recipes.js";
@@ -89,7 +90,7 @@ export function combineWeek(db,plans,label,preferred="",hidden=[]) {
   return purchases({db,weekLabel:label,rows},rows.flatMap((r,i)=>skip.has(r.identity)?[i]:[]));
 }
 
-export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,settings,makePlan,entry,bindArea,renderList}) {
+export function setupWeek({getDate,readDay,writeDays,load,save,esc,icon,recipes,catalog,settings,makePlan,entry,bindArea,renderList}) {
   const dialog=document.getElementById("week-dialog");
   if(!dialog)return;
   const find=s=>dialog.querySelector(s);
@@ -99,6 +100,30 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
   let days,storageKey,state,rows,book,db,label,version=0;
   const plans=new Map(),storeStates=new Map();
 
+  let mode="courses",lastJournalDay,initialIndex;
+  const planner=createPlanner({dialog,esc,icon,readDay,showCourses(){
+    view("courses");
+    find('[data-week-view="courses"]').focus();
+  },saveChanges(changes){
+    const reset=new Set(changes.flatMap(c=>c.reset));
+    const excluded=Array.isArray(state.excluded)?state.excluded:[];
+    const next={...state,excluded:excluded.filter(k=>!reset.has(k))};
+    if(!writeDays(changes,storageKey,next.excluded.length!==excluded.length?next:null))return false;
+    state=next;
+    showEditor();
+    manager.open=!matchMedia("(max-width:710px)").matches && rows.length<4;
+    return true;
+  }});
+  function view(next){
+    mode=planner?next:"courses";
+    dialog.dataset.mode=mode;
+    find("#week-title").textContent=mode==="planning"?"Planning de la semaine":"Courses de la semaine";
+    dialog.querySelectorAll("[data-week-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.weekView===mode));
+    if(planner)find("#planner").hidden=mode!=="planning"||!find(".week-loading").hidden;
+    if(mode==="courses")find(".week-scroll").scrollTop=0;
+  }
+  dialog.querySelectorAll("[data-week-view]").forEach(b=>b.onclick=()=>view(b.dataset.weekView));
+
   function updateList() {
     content.replaceChildren();
     footer.replaceChildren();
@@ -107,13 +132,21 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
     const selected=rows.filter(r=>r.included);
     const count=selected.length;
     find("#week-count").textContent=count ? count+" recette"+(count>1?"s":"")+" retenue"+(count>1?"s":"") : "Mes recettes";
-    if(!count || !zone || !db)return;
+    if(!count || !zone || !db){
+      planner?.updateCount(null);
+      if(count && zone && !db) {
+        content.innerHTML='<p role="status">Le catalogue des courses n’a pas pu être chargé. <button class="basket-link" type="button">Réessayer</button></p>';
+        content.querySelector("button").onclick=()=>open("courses");
+      }
+      return;
+    }
     const items=selected.map(({recipe,count,source})=>{
       const key=recipe.id+"/"+count;
       if(!plans.has(key)) plans.set(key,makePlan(db,recipe,count));
       return {...plans.get(key),source:source||"Courses uniquement"};
     });
     const combined=combineWeek(db,items,label,preferred,state.home);
+    planner?.updateCount(combined.pending.length);
     renderList({dialog,content,footer,combined,storeStates,toggle:(key,remove)=>{
       const buttons=[...content.querySelectorAll("[data-week-owned]")];
       const index=buttons.findIndex(b=>combined.rows[b.dataset.weekOwned].identity===key);
@@ -139,6 +172,8 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
   function showEditor() {
     find(".week-feedback").textContent="";
     rows=weekEntries(days,readDay,book,state);
+    planner?.show(days,book,initialIndex);
+    initialIndex=undefined;
     editor.innerHTML=rows.length?rows.map(({recipe,count,source,included},i)=>`
       <div class="week-dish">
         ${source?`<input type="checkbox" data-include="${i}" aria-label="Inclure ${esc(recipe.name)} · ${esc(source)}" ${included?"checked":""}>`:""}
@@ -230,17 +265,20 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
   find("#week-close").onclick=()=>dialog.close();
   dialog.onclose=()=>{
     version++;
-    if(location.hash==="#courses") history.replaceState(history.state,"",location.pathname+location.search);
+    planner?.reset();
+    if(["#courses","#planning"].includes(location.hash)) history.replaceState(history.state,"",location.pathname+location.search);
   };
-  async function open() {
+  async function open(next="courses") {
     const current=++version;
+    find(".week-loading").hidden=false;
+    view(next);
     if(!dialog.open)dialog.showModal();
     const message=find(".week-loading");
     find(".week-scroll").hidden=footer.hidden=find(".week-nav").hidden=find("#week-current").hidden=true;
     message.hidden=false;
     message.textContent="Préparation de la semaine…";
     try {
-      const [all,data]=await Promise.all([recipes(),catalog()]);
+      const [all,data]=await Promise.all([recipes(),catalog().catch(()=>null)]);
       if(current!==version)return;
       db=data;
       plans.clear();
@@ -249,17 +287,32 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
       for(const r of [...all].sort((a,b)=>a.name.localeCompare(b.name,"fr"))) picker.add(new Option(r.name,r.id));
       find(".week-scroll").hidden=find(".week-nav").hidden=false;
       message.hidden=true;
-      showWeek(weekDays(getDate()));
+      const journalDay=getDate();
+      if(lastJournalDay!==dateKey(journalDay)){
+        days=weekDays(journalDay);
+        lastJournalDay=dateKey(journalDay);
+        initialIndex=(journalDay.getDay()+6)%7;
+      }
+      showWeek(days);
+      view(mode);
       area();
     } catch(error) {
       if(current!==version)return;
       message.hidden=false;
       message.innerHTML='Impossible de préparer la liste. <button class="basket-link" type="button">Réessayer</button>';
-      message.querySelector("button").onclick=open;
+      message.querySelector("button").onclick=()=>open(mode);
       console.error(error);
     }
   }
-  document.getElementById("week-open").onclick=open;
-  if(location.hash==="#courses")open();
-  window.addEventListener("hashchange",()=>{if(location.hash==="#courses"&&!dialog.open)open();});
+  document.getElementById("week-open").onclick=()=>open();
+  const planningButton=document.getElementById("plan-open");
+  if(planningButton)planningButton.onclick=()=>open("planning");
+  function fromHash(){
+    if(!["#planning","#courses"].includes(location.hash))return;
+    const target=location.hash.slice(1);
+    if(!dialog.open)open(target);
+    else {planner?.reset();view(target);}
+  }
+  fromHash();
+  window.addEventListener("hashchange",fromHash);
 }

@@ -1,0 +1,159 @@
+/* Le planning et les courses utilisent la même semaine et la même navigation. */
+#plan-open { gap:7px }
+#week-dialog[data-mode=planning] { width:min(1090px,96vw) }
+#week-dialog[data-mode=planning] :is(.week-scroll,.week-footer),
+#week-dialog.picking :is(.week-head,.plan-scroll,.plan-summary) { display:none }
+#week-dialog.picking { width:min(560px,94vw) }
+.week-switch { display:flex; gap:5px }
+.week-head .week-switch button { transition:none; width:auto; min-height:40px; border-radius:6px; padding:6px 15px; color:var(--secondary) }
+.week-switch .icon { width:17px }
+.week-head .week-switch button[aria-pressed=true] { color:var(--navy); background:var(--soft); font-weight:650 }
+.week-head .week-switch button:hover { color:var(--wine) }
+#week-dialog .week-head { position:relative }
+#week-dialog #week-range { font-size:1.04rem; color:var(--navy); font-weight:600 }
+#planner,.plan-editor,#plan-form { display:flex; flex-direction:column; min-height:0; color:var(--ink) }
+#planner { flex:1 }
+.plan-scroll,.choice-results,.choice-main { min-height:0; overflow:auto; overscroll-behavior:contain }
+.plan-scroll { padding:0 var(--pad) 14px }
+.plan-grid { border-collapse:separate; border-spacing:0; table-layout:fixed; width:100%; color:var(--navy) }
+.plan-grid th,.plan-grid td { border-bottom:1px solid var(--thin); overflow-wrap:anywhere; padding:6px }
+.plan-grid th:first-child { width:12% }
+.plan-grid thead th { background:var(--surface); padding:14px 5px; font-size:.84rem; font-weight:600; position:sticky; top:0; z-index:1; color:var(--secondary) }
+.plan-grid thead .icon,.slot-title .icon { display:inline-block; vertical-align:middle; width:18px; height:18px; margin:-3px 7px 0 0 }
+.plan-grid tbody th,.plan-grid th:first-child { text-align:left; padding-left:2px }
+.plan-grid tbody th { font-size:.87rem; font-weight:600 }
+.plan-grid tbody th span { text-transform:capitalize }
+.plan-grid .is-today th { color:var(--wine) }
+.plan-grid td { border-left:1px solid var(--thin) }
+.plan-grid :is(td,th) { vertical-align:middle }
+.plan-grid tbody tr.is-today { background:oklch(98.4% .006 65) }
+.plan-days,.slot-title,.plan-add span,.planned-dish .icon { display:none }
+.plan-slot { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:5px }
+.plan-add { width:100%; min-height:49px; color:var(--secondary); border-radius:5px; font-weight:500; font-size:.82rem }
+.plan-add .icon { width:18px; height:18px }
+.plan-add:hover,.plan-add:focus-visible,.planned-dish:is(:hover,:focus-visible),.choice-results button:hover { background:var(--soft); color:var(--navy) }
+.plan-slot:has(.planned-dish) .plan-add { min-height:28px; gap:4px; font-size:.76rem }
+.plan-slot:has(.planned-dish) .plan-add span { display:inline }
+.plan-slot:has(.planned-dish) .plan-add .icon { width:14px; height:14px }
+.planned-dish,.choice-results button { text-align:left; justify-content:start; width:100%; min-height:48px; font-size:.83rem; color:var(--ink); line-height:1.35; border-radius:5px; padding:4px; gap:9px }
+.planned-dish span,.choice-results span { min-width:0; overflow-wrap:anywhere }
+.planned-dish img,.choice-results img,.chosen-recipe img { width:41px; height:45px; object-fit:cover; border-radius:5px; flex:none; background:var(--soft) }
+#planner small { display:block; font-size:.78rem; color:var(--secondary); font-weight:400; margin-top:3px; line-height:1.4 }
+.plan-summary,.choice-actions { display:flex; gap:14px; align-items:center; justify-content:space-between; border-top:1px solid var(--thin); padding:14px var(--pad) calc(14px + env(safe-area-inset-bottom)); background:var(--paper); color:var(--navy); flex:none }
+.plan-summary b { font-size:.96rem; font-weight:600 }
+.plan-summary .primary,.choice-actions .primary { min-height:45px; flex:none }
+.plan-summary .icon,.choice-actions .icon { width:17px; height:17px }
+.choice-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px var(--pad); border-bottom:1px solid var(--thin) }
+.choice-head h3 { font:600 1.4rem/1.2 var(--serif); color:var(--navy); text-align:center; outline:none }
+.choice-head small { font-family:system-ui,sans-serif }
+.choice-head button { width:40px; height:40px; background:var(--soft); border-radius:50% }
+.choice-head button:hover { color:var(--wine) }
+.choice-search { display:flex; align-items:center; position:relative; margin:17px var(--pad) 10px }
+.choice-search .icon { position:absolute; left:12px; color:var(--secondary) }
+#plan-search { width:100%; font-size:1rem; height:46px; padding:0 12px 0 43px }
+.choice-results { height:min(62dvh,580px); padding:0 var(--pad) 10px; scrollbar-gutter:stable }
+.choice-results button { gap:14px; padding:11px 5px; font-size:.92rem; border-bottom:1px solid var(--thin); border-radius:0 }
+.choice-results .icon,.planned-dish .icon { margin-left:auto; color:var(--secondary); width:17px; height:17px }
+.choice-results img { width:65px; height:59px }
+.choice-results p { text-align:center; color:var(--secondary); padding:22px 4px; font-size:.92rem }
+.choice-main { padding:22px var(--pad) 24px }
+.chosen-recipe { display:flex; align-items:center; gap:17px; margin-bottom:22px }
+.chosen-recipe h4 { font:600 1.26rem/1.25 var(--serif); margin:0; color:var(--navy); overflow-wrap:anywhere }
+.chosen-recipe img { width:105px; height:91px }
+.chosen-recipe .basket-link { min-height:35px; font-size:.84rem }
+.choice-amount { display:flex; align-items:center; gap:12px; justify-content:space-between; font-size:.89rem; font-weight:550; color:var(--navy); border-top:1px solid var(--thin); padding-top:18px }
+.choice-amount .stepper { width:auto; flex:none }
+#plan-amount { height:43px; border:0; width:75px; font-size:1rem; text-align:center; outline-offset:-3px }
+.plan-nutrition,.existing-portion,.choice-error { color:var(--secondary); font-size:.84rem; margin-top:12px }
+.choice-error { color:var(--wine) }
+.choice-error:empty { display:none }
+.repeat-days { border:0; padding:0; margin:24px 0 0; min-width:0 }
+.repeat-days legend { font-size:.89rem; font-weight:550; color:var(--navy); margin-bottom:10px; padding:0 }
+.repeat-days .plan-days { display:grid }
+.plan-days { grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px }
+.plan-days button { transition:none; display:flex; flex-direction:column; gap:1px; padding:6px 0 9px; color:var(--secondary); min-height:58px; border-radius:7px; position:relative; font-size:.76rem; font-weight:450; text-transform:capitalize }
+.plan-days b { color:var(--navy); font-size:.98rem; font-weight:600 }
+.plan-days button:hover,.repeat-days button { background:var(--soft) }
+.plan-days .planned::after { content:""; position:absolute; bottom:4px; width:4px; height:4px; border-radius:50%; background:currentColor }
+.plan-days [aria-pressed=true],.plan-days [aria-pressed=true]:hover { color:var(--surface); background:var(--navy); opacity:1 }
+.plan-days [aria-pressed=true] b { color:inherit }
+.choice-actions .primary { margin-left:auto }
+.choice-actions .primary:only-child { width:100% }
+.plan-remove { color:var(--wine); min-height:42px; gap:6px }
+.plan-remove:hover { text-decoration:underline }
+@media screen and (min-width:860px) {
+  #week-dialog[data-mode=planning]:not(.picking) .week-head { display:flex; align-items:center; justify-content:space-between; gap:15px; padding-right:68px }
+  #week-dialog[data-mode=planning] .week-head .spread { flex:none }
+  #week-dialog[data-mode=planning] #week-close { position:absolute; right:17px; top:calc(50% - 19px) }
+  #week-dialog[data-mode=planning] .week-nav { margin:0 auto; gap:15px }
+  #week-dialog[data-mode=planning] #week-current { margin:0; text-align:right }
+}
+@media screen and (max-width:1090px) {
+  .top-actions .wide-label { display:none }
+}
+@media screen and (max-width:859px) {
+  #week-dialog[data-mode=planning] { width:min(620px,96vw) }
+  .plan-scroll { flex:1 }
+  .plan-days { display:grid }
+  .plan-scroll > .plan-days { padding:8px 0 13px; position:sticky; top:0; background:var(--surface); z-index:1 }
+  .plan-grid,.plan-grid tbody,.plan-grid tbody tr.chosen-day,.plan-grid tbody td { display:block; width:100%; padding:0; border-left:0 }
+  .plan-grid tbody tr,.plan-grid thead,.plan-grid th { display:none }
+  .plan-grid tbody tr.is-today { background:none }
+  .slot-title { display:flex; align-items:center; gap:9px; font-weight:550; font-size:.94rem }
+  .slot-title .icon { margin:0; width:19px; height:19px; color:var(--secondary) }
+  .plan-slot { grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; padding:11px 0; min-height:75px }
+  .plan-add,.plan-slot:has(.planned-dish) .plan-add { min-height:42px; width:42px; border:1px solid var(--line); grid-row:1; grid-column:2; color:var(--navy); border-radius:50% }
+  .plan-slot:has(.planned-dish) .plan-add span { display:none }
+  .plan-slot:has(.planned-dish) .plan-add .icon { width:18px; height:18px }
+  .planned-dish { grid-column:1/-1; padding:3px 0; font-size:.9rem; gap:12px }
+  .planned-dish img { width:53px; height:51px }
+  .planned-dish .icon { display:block; margin-right:12px }
+}
+@media screen and (max-width:745px) {
+  #plan-open,#week-open,#summary { gap:5px; min-height:40px; padding:8px 10px; font-size:.84rem }
+  .top-actions { gap:6px }
+  #plan-open [data-icon] { display:none }
+}
+@media screen and (max-width:620px) {
+  #week-dialog[data-mode=planning],#week-dialog.picking { width:100vw }
+  #week-open [data-icon] { display:inline-flex }
+  #week-open > span:last-child { display:none }
+  #week-dialog .week-head { padding-bottom:7px }
+  .week-head .week-switch button { padding:7px 11px; gap:6px; font-size:.87rem }
+  #week-dialog #week-range { font-size:.91rem }
+  .plan-summary { padding:12px var(--pad) calc(12px + env(safe-area-inset-bottom)); gap:7px }
+  .plan-summary b { font-size:.88rem }
+  .plan-summary .primary { font-size:.84rem; padding:8px 12px; gap:5px }
+  .plan-summary [data-icon] { display:none }
+  #planner .plan-summary small { font-size:.75rem }
+  .plan-editor,#plan-form,.choice-main,.choice-results { flex:1 }
+  .choice-head { padding:calc(10px + env(safe-area-inset-top)) var(--pad) 10px }
+  .choice-head h3 { font-size:1.22rem }
+  .choice-results { scrollbar-gutter:auto; padding-inline:var(--pad) }
+  .choice-results button { padding-inline:0; gap:10px; font-size:.9rem }
+  .choice-results img { width:55px; height:55px }
+  .chosen-recipe img { width:85px; height:86px }
+  .choice-amount .stepper button { width:39px }
+  #plan-amount { width:56px }
+  .plan-days { gap:2px }
+}
+@media screen and (max-width:415px) {
+  .top-inner .brand { gap:4px; font-size:1.48rem }
+  .top-inner .brand img { width:25px }
+}
+@media screen and (max-width:365px) {
+  .top-inner .brand img { display:none }
+  #week-open,#summary { padding:7px; width:35px }
+  .top-actions .studies [data-icon] { width:28px }
+  #plan-open { padding:7px }
+  .top-actions { gap:3px }
+  .week-head .week-switch button { padding-inline:9px; font-size:.82rem }
+  .week-switch .icon { width:15px }
+  .plan-summary .primary { padding-inline:9px }
+  .choice-amount { font-size:.83rem }
+}
+@media (max-height:490px) {
+  .choice-head { padding-block:5px }
+  .choice-actions,.plan-summary { padding-block:7px }
+  .plan-slot { min-height:60px; padding-block:7px }
+}

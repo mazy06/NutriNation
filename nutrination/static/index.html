@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="./recipes.css">
   <link rel="stylesheet" href="./basket.css">
+  <link rel="stylesheet" href="./planner.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -17,6 +18,9 @@
       <div class="brand"><img width="39" height="43" alt="" src="/mark.svg"><span>Nutri<em>Nation</em></span></div>
       <nav class="top-actions" aria-label="Navigation principale">
         <a class="studies" title="Étude nutritionnelle" href="/etudes/comparaison.html" aria-label="Étude nutritionnelle"><span data-icon="book"></span><span>Étude<span class="wide-label"> nutritionnelle</span></span></a>
+        <button type="button" class="outline" id="plan-open" title="Planning de la semaine" aria-label="Planning de la semaine" aria-haspopup="dialog" aria-controls="week-dialog">
+          <span data-icon="calendar"></span>Planning
+        </button>
         <button id="week-open" title="Courses de la semaine" type="button" class="outline" aria-label="Courses de la semaine" aria-haspopup="dialog" aria-controls="week-dialog">
           <span data-icon="basket"></span><span>Courses<span class="wide-label"> de la semaine</span></span>
         </button>
@@ -194,8 +198,12 @@
   <dialog id="week-dialog" aria-labelledby="week-title">
     <div class="week-head">
       <div class="spread">
-        <h2 id="week-title">Courses de la semaine</h2>
-        <button type="button" id="week-close" aria-label="Fermer les courses" data-icon="x" autofocus></button>
+        <h2 id="week-title" class="sr">Courses de la semaine</h2>
+        <nav class="week-switch" aria-label="Vue de la semaine">
+          <button type="button" data-week-view="planning" aria-pressed="false" aria-controls="planner"><span data-icon="calendar"></span>Planning</button>
+          <button type="button" data-week-view="courses" aria-pressed="true" aria-controls="week-shopping"><span data-icon="basket"></span>Courses</button>
+        </nav>
+        <button type="button" id="week-close" aria-label="Fermer la semaine" data-icon="x" autofocus></button>
       </div>
       <div class="week-nav">
         <button type="button" id="week-prev" data-icon="left" aria-label="Semaine précédente"></button>
@@ -205,7 +213,16 @@
       <button type="button" id="week-current" class="basket-link" hidden>Revenir à cette semaine</button>
     </div>
     <p class="week-loading" role="status"></p>
-    <div class="week-scroll basket" hidden>
+    <section id="planner" aria-label="Planning des repas" hidden>
+      <div class="plan-scroll"></div>
+      <div class="plan-summary">
+        <div><b></b><small></small></div>
+        <button type="button" class="primary">Voir les courses<span data-icon="right"></span></button>
+      </div>
+      <span class="plan-status sr" role="status"></span>
+      <section class="plan-editor" aria-label="Choisir une recette" hidden></section>
+    </section>
+    <div class="week-scroll basket" id="week-shopping" hidden>
       <details class="week-manager" open>
         <summary><span id="week-count"></span><span class="week-edit">Choisir les recettes</span></summary>
         <div class="week-editor"></div>

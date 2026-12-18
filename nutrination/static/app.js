@@ -1,3 +1,4 @@
+import {storeChanges} from "./planner.js";
 import {setupShopping} from "./shopping.js";
 import {setupRecipes} from "./recipes.js";
 import {foodIcon} from "./food-icons.js";
@@ -302,7 +303,16 @@ const emptyDish = `<svg class="dish" viewBox="0 0 122 90" aria-hidden="true" fil
   <path d="M3 16v15q0 5 5 6L6.8 72q0 5 4.4 0L10 37q5-1 5-6V16M7 16v14m4-14v14M111 16q-6 7-6 29l5 2-1 25q0 5 4 0V16z"/>
 </svg>`;
 const showBasket=setupShopping({
-  week:{icon,load,save,getDate:()=>date,readDay:when=>dateKey(when)===dateKey(date)?day:loadDay(when)},
+  week:{icon,load,save,getDate:()=>date,readDay:when=>dateKey(when)===dateKey(date)?day:loadDay(when),
+    writeDays(changes,weekKey,nextState){
+      try {
+        if(!storeChanges(localStorage,prefix,changes,weekKey,nextState))return false;
+      } catch { warn();return false; }
+      const current=changes.find(c=>dateKey(c.when)===dateKey(date));
+      if(current){day=current.after;renderPlate();}
+      return true;
+    }
+  },
   esc,shopBadge,photoPath:p=>p.photo ? "/photos/2026/"+p.code+".jpg" : ""});
 function renderPlate() {
   renderBalance();

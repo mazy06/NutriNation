@@ -6,7 +6,7 @@ const unitNames = {
   g:"g", kg:"kg", l:"l", ml:"ml", tbsp:"c. à soupe", tsp:"c. à café",
   sprig:"brin", pinch:"pincée", clove:"gousse", slice:"tranche", piece:""
 };
-const duration = n => n < 60 ? n + " min" : Math.floor(n / 60) + " h" + (n % 60 ? " " + String(n % 60).padStart(2,"0") : "");
+export const duration = n => n < 60 ? n + " min" : Math.floor(n / 60) + " h" + (n % 60 ? " " + String(n % 60).padStart(2,"0") : "");
 const minutes = r => r.prep + r.cook;
 
 export function quantity(value, unit, count, base) {

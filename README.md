@@ -8,6 +8,14 @@ Ouvrir [les recettes en local](http://127.0.0.1:8765/#recettes) ou [la démo pub
 
 Le bouton **+** ajoute une portion au repas sélectionné. Ouvrir la fiche pour lire les étapes et ajuster les portions. Les ingrédients et les apports se recalculent ensemble. Depuis le repas, **Voir la recette** permet de modifier la quantité. [Consulter les sources, les licences et un exemple de calcul](docs/recettes.md).
 
+### Planifier les repas
+
+Ouvrir le [planning local](http://127.0.0.1:8765/#planning) ou le [planning de la démo](https://mazytoufik.com/demos/nutrination/index.html#planning). Utiliser les flèches pour changer de semaine. Sur ordinateur, les sept jours et les quatre repas sont présentés ensemble. Sur téléphone, sélectionner un jour puis toucher **+** en face du repas.
+
+Chercher une recette par nom, ingrédient ou pays, régler les portions par repas et sélectionner les jours où la répéter. Une nouvelle portion du même plat au même repas s’ajoute à la quantité existante. Pour modifier une quantité, remplacer ou retirer un plat, ouvrir directement la recette dans le planning.
+
+Le planning et le journal utilisent les mêmes repas, enregistrés dans le navigateur. Les apports du journal incluent donc les repas planifiés. **Voir les courses** ouvre la liste calculée pour la semaine affichée. La première fois, renseigner la ville ou le code postal pour le choix des magasins. Les aliments saisis séparément dans le journal restent en place et seuls les ingrédients des recettes entrent dans la liste.
+
 ### Sur téléphone
 
 La fiche se lit par rubrique avec **Ingrédients**, **Préparation** et **Courses**. Le nombre de portions reste commun aux trois vues. Dans le catalogue, toucher le nom d’un produit pour ouvrir le détail des apports et des enseignes. Dans la liste de courses, toucher le produit pour consulter la référence et le calcul des quantités, ou cocher le cercle pour le retirer des achats. Le nom du magasin déplie sa liste et l’icône de partage envoie seulement cette partie.
