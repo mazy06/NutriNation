@@ -50,6 +50,21 @@ export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
   const $ = id => document.getElementById(id);
   const list = $("recipe-list"), filters = $("recipe-filters"), query = $("recipe-query");
   const dialog = $("recipe-dialog"), servings = $("dish-servings");
+  const sections=dialog.querySelector(".dish-nav");
+  function showSection(section) {
+    dialog.dataset.section=section;
+    sections?.querySelectorAll("button").forEach(button=>button.setAttribute("aria-pressed",button.dataset.section===section));
+    const scroll=dialog.querySelector(".dish-scroll");
+    scroll.scrollTop=0;
+    if(section==="basket") {
+      const details=$("dish-basket").querySelector("details.basket");
+      if(details)details.open=true;
+    }
+  }
+  if(sections)sections.onclick=event=>{
+    const button=event.target.closest("[data-section]");
+    if(button)showSection(button.dataset.section);
+  };
   const labels = {breakfast:"au petit déjeuner", lunch:"au déjeuner", dinner:"au dîner", snack:"à la collation"};
   let data, pending, selected, editing, limit = 12;
   const image = (r, lazy=true) => `<img ${lazy ? 'loading="lazy"' : ''} decoding="async" src="./recettes/${r.id}.webp" alt="">`;
@@ -65,11 +80,11 @@ export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
     return `<article class="dish-card" data-recipe="${r.id}">
       <button class="dish-open" type="button" aria-label="Voir la recette · ${esc(r.name)}" aria-haspopup="dialog">
         ${image(r)}
-        <span class="dish-copy"><span class="dish-meta">${esc(r.countryName)} · ${duration(minutes(r))}</span>
+        <span class="dish-copy"><span class="dish-meta"><span>${esc(r.countryName)} · </span>${duration(minutes(r))}</span>
           <span class="dish-title">${esc(r.name)}</span></span>
       </button>
       <div class="dish-bottom">
-        <span><b>${fmt(r.protein)} g</b> de protéines<br>${fmt(r.kcal)} kcal <span class="per-serving">/ portion</span></span>
+        <span><b>${fmt(r.protein)} g</b> <span class="protein-word">de protéines</span><br><span class="recipe-energy">${fmt(r.kcal)} kcal</span> <span class="per-serving">/ portion</span></span>
         <button type="button" class="dish-quick" title="Ajouter une portion" aria-label="Ajouter une portion de ${esc(r.name)}">${icon("plus")}</button>
       </div>
     </article>`;
@@ -79,6 +94,7 @@ export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
     if (reset) limit = 12;
     const values = Object.fromEntries(new FormData(filters));
     const applied = Object.values(values).filter(Boolean).length;
+    $("filters-toggle").dataset.applied=applied||"";
     $("filters-label").textContent = applied ? "Filtres (" + applied + ")" : "Filtres";
     const bad = !filters.checkValidity() || (values.min && values.max && +values.min > +values.max);
     const matches = bad ? [] : filterRecipes(data,query.value,values,$("recipe-sort").value);
@@ -144,6 +160,7 @@ export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
     try { await load(); } catch { notify("La fiche est indisponible. Réessayez dans un instant."); return; }
     const r = data.find(row => row.id===id);
     if (!r) return notify("Cette recette est absente du catalogue actuel.");
+    showSection("ingredients");
     selected = r;
     editing = existing;
     const credit=r.credit;
@@ -152,14 +169,16 @@ export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
       <h2 id="dish-name">${esc(r.name)}</h2>
       <p>Préparation · ${duration(r.prep)}<br><span>Cuisson · ${duration(r.cook)}</span></p></div></div>
       <dl id="dish-nutrition" aria-live="polite"></dl>
-      <p class="dish-estimate">Apports estimés pour la quantité choisie. Temps hors repos et trempage.</p>
+      <p class="dish-estimate">Apports estimés<span> pour la quantité choisie. Temps hors repos et trempage.</span></p>
       ${r.note ? `<p class="dish-caption">${esc(r.note)}</p>` : ""}`;
     $("dish-steps").innerHTML = r.steps.map(step=>`<li>${esc(step)}</li>`).join("");
     const link = (url,name) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`;
     $("dish-credit").innerHTML = `Recette adaptée de ${link("https://theunitools.com/en/data","UniTools · theunitools.com")} · ${link("https://creativecommons.org/licenses/by-sa/4.0/deed.fr","CC BY-SA 4.0")}.<br>
       ${link(credit.url,"Photo")} · ${esc(credit.author)} · ${link(credit.licenseUrl,credit.license)}. Format WebP.`;
     servings.value = String(existing?.amount ?? 1).replace(".",",");
-    $("dish-add").textContent = existing ? "Modifier la quantité" : "Ajouter " + labels[meal()];
+    const action=existing?"Modifier la quantité":"Ajouter "+labels[meal()];
+    $("dish-add").setAttribute("aria-label",action);
+    $("dish-add").innerHTML=`<span>${action}</span><span class="short-action">${existing?"Modifier":"Ajouter"}</span>`;
     update();
     dialog.showModal();
     dialog.querySelector(".dish-scroll").scrollTop = 0;

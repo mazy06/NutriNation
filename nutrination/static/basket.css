@@ -226,3 +226,96 @@ body:has(#week-dialog[open]) { overflow:hidden }
   .week-nav { margin-top:0 }
   .week-footer { padding-block:6px }
 }
+
+.mobile-heading,.mobile-reference,.home-help { display:none }
+.week-store .store-toggle { width:100%; min-height:40px; padding:0; justify-content:space-between; color:inherit; font:inherit; text-align:left }
+.week-store h3 { flex:1; min-width:0 }
+.week-store .store-toggle .icon { width:16px; height:16px; transition:transform .15s }
+.store-toggle[aria-expanded=true] .icon { transform:rotate(180deg) }
+.week-group:has(.store-toggle[aria-expanded=false]) ul { display:none }
+@media screen and (max-width:710px) {
+  #recipe-search { display:flex; flex-wrap:nowrap }
+  #recipe-search #filters-toggle { width:auto; min-width:46px; height:46px }
+  .basket-slot .basket { margin-top:12px; padding:0 }
+  .basket-slot .basket > summary { padding:12px 0; font-size:.88rem }
+  .full-heading { display:none }
+  .mobile-heading { display:inline }
+  #dish-basket .basket { margin:0; border-top:0 }
+  #dish-basket .basket[open] > summary { display:none }
+  #dish-basket .basket-content { padding:0; border:0 }
+  #items .basket-content { padding-left:9px }
+  .basket-slot .basket-facts,.zone-settings { background:none; border-radius:0; margin:0; padding:0; border-bottom:1px solid var(--thin) }
+  .basket-slot .basket-facts > summary,.zone-settings summary { padding:11px 0; color:var(--secondary); font-size:.82rem; font-weight:500 }
+  .zone-settings .basket-toolbar b { display:none }
+  .zone-settings .basket-toolbar { justify-content:flex-start }
+  .zone-settings { padding-bottom:0 }
+  .zone-settings[open],.basket-slot .basket-facts[open] { padding-bottom:10px }
+  .basket-toolbar .basket-link { min-height:38px }
+  .basket-price { margin:14px 0 0; align-items:center }
+  .basket-price b { font-size:.94rem }
+  .basket-price + .basket-hint { display:none }
+  .basket .basket-share > button { min-height:43px; font-size:.83rem }
+  .basket .at-home { margin:10px 0 }
+  .basket .home-help { display:flex; align-items:center; gap:6px; font-size:.79rem; margin:14px 0 9px; color:var(--secondary) }
+  .home-help .icon { width:17px; height:17px; flex:none }
+  .basket .basket-lines li { position:relative; padding:12px 0; min-height:69px }
+  .basket-lines .basket-main { grid-template-columns:37px minmax(0,1fr); align-items:center; gap:10px; padding-right:45px }
+  .basket-lines .basket-photo { height:44px; width:37px }
+  .basket-lines .basket-ingredient { align-items:baseline; gap:8px; line-height:1.35; font-size:.89rem }
+  .basket-lines .basket-ingredient span { font-weight:550 }
+  .basket-lines .basket-name,.basket-lines .pack-date { display:none }
+  .basket-lines .basket-shop { margin-top:3px }
+  .basket-lines .basket-shop .shop { font-size:.77rem; font-weight:450 }
+  .basket-lines .basket-shop b { font-size:.78rem; font-weight:500 }
+  .basket-lines .basket-actions { position:static; margin:0; min-height:0 }
+  .basket-actions .have-it { right:0; top:12px; min-height:44px; width:40px }
+  .basket-actions .have-it .icon { width:22px; height:22px; color:#4c657e; stroke-width:1.5 }
+  .basket-actions .have-it span,.basket-actions .have-it path { display:none }
+  .basket-actions .have-it:active path,.basket-actions .have-it:focus-visible path { display:block }
+  .basket-actions .basket-ref > summary { position:absolute; inset:0 40px auto 0; width:auto; max-width:none; min-height:68px; padding:0; list-style:none; font-size:0 }
+  .basket-actions .basket-ref > summary::-webkit-details-marker { display:none }
+  .basket-actions .basket-ref > summary::after { content:""; position:absolute; left:27px; top:49px; width:6px; height:6px;
+    border-bottom:1.5px solid var(--navy); border-right:1.5px solid var(--navy); transform:rotate(45deg); background:var(--soft); box-shadow:0 0 0 2px var(--soft) }
+  .basket-ref[open] > summary::after { transform:rotate(225deg) }
+  .basket-ref > summary:focus-visible { outline:2px solid var(--focus); border-radius:5px }
+  .basket-ref .ref-data { margin:12px 0 0 }
+  .basket-ref .ref-data .mobile-reference { display:block; font-size:.83rem; color:var(--navy); margin:0 0 7px }
+  .basket-ref .ref-data select { font-size:1rem }
+  .basket .area-entry input { font-size:1rem }
+  .week-head { padding-block:calc(10px + env(safe-area-inset-top)) 9px }
+  .week-nav { margin-block:2px -3px }
+  .week-manager > summary { font-size:.88rem; padding:13px 0 }
+  .week-edit { font-size:.8rem }
+  .week-area { margin:5px 0 10px }
+  .week-scroll:has(.week-manager:not([open])):has(.week-area [data-edit]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-content:start; grid-auto-rows:max-content }
+  .week-scroll:has(.week-manager:not([open])):has(.week-area [data-edit]) .week-edit { display:none }
+  .week-manager:not([open]) + .week-area:has([data-edit]) { display:flex; align-items:center; max-width:142px; margin:0; border-bottom:1px solid var(--thin) }
+  .week-manager:not([open]) + .week-area:has([data-edit]) .basket-toolbar { position:relative; padding-left:8px; text-align:right; min-height:40px }
+  .week-manager:not([open]) + .week-area .basket-toolbar b { color:var(--wine); font-weight:550; padding-right:19px; text-decoration:underline; text-underline-offset:3px }
+  .week-manager:not([open]) + .week-area [data-edit] { position:absolute; inset:0; width:100%; font-size:0; justify-content:flex-end }
+  .week-manager:not([open]) + .week-area [data-edit]::after { content:""; width:6px; height:6px; margin-right:3px; border-bottom:1.5px solid currentColor; border-right:1.5px solid currentColor; transform:rotate(45deg) }
+  .week-content,.week-area:has(form) { grid-column:1/-1 }
+  .week-manager:not([open]) ~ .week-content { margin-top:12px }
+  .week-area:has(form) { margin-top:15px }
+  .week-area .basket-toolbar { font-size:.83rem }
+  .week-scroll .home-help { margin-top:0; padding-bottom:3px }
+  .week-content .week-store { padding:9px 11px; gap:16px }
+  .week-store button[data-share] { width:37px; min-height:40px; font-size:0; gap:0 }
+  .week-store button[data-share] .icon { width:19px; height:19px }
+  .week-store .store-toggle > span { min-width:0 }
+  .week-group + .week-group { margin-top:9px }
+  .week-group .basket-lines li:last-child { padding-bottom:12px }
+  .week-footer .primary { min-height:45px }
+  .week-footer small { margin-top:0 }
+  .week-content .share-preview { margin-bottom:12px }
+  .basket .share-preview textarea { font:400 .9rem/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+  .basket .share-preview b { text-transform:none }
+  .week-footer .primary .icon { width:16px; height:16px }
+}
+@media screen and (max-width:370px) {
+  .basket-lines .basket-main { grid-template-columns:32px minmax(0,1fr); gap:8px; padding-right:41px }
+  .basket-lines .basket-photo { width:32px; height:41px }
+  .basket-lines .basket-ingredient { font-size:.84rem; gap:5px }
+  .basket-actions .basket-ref > summary::after { left:23px; top:47px }
+  .basket .basket-share button { font-size:.79rem }
+}

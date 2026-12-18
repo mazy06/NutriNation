@@ -129,3 +129,82 @@ body:has(#recipe-dialog[open]) { overflow:hidden }
   .stepper label { min-width:0 }
   #dish-unit { display:none }
 }
+
+.dish-nav,.short-action { display:none }
+@media screen and (max-width:710px) {
+  #recipe-search { display:flex; flex-wrap:nowrap }
+  #recipe-query { font-size:1rem; height:46px; padding-left:34px }
+  #filters-toggle { height:46px; min-width:46px; width:auto; padding-inline:12px; gap:4px }
+  #filters-toggle .icon { width:20px; height:20px }
+  #filters-label { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #filters-toggle:not([data-applied=""])::after { content:attr(data-applied) }
+  .recipe-heading { border-top:0; padding:0 0 8px; border-bottom:1px solid var(--thin) }
+  .recipe-heading h2 { font:550 .84rem/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--secondary) }
+  #recipe-sort { font-size:.82rem }
+  #recipe-list { grid-template-columns:1fr; gap:0 }
+  .dish-card { --thumb:clamp(72px,21vw,100px); display:grid; grid-template-columns:minmax(0,1fr) 40px; align-items:center;
+    position:relative; gap:4px 11px; padding:15px 0; min-height:calc(var(--thumb) + 32px); align-content:center }
+  .dish-open { padding-left:calc(var(--thumb) + 13px); grid-column:1; grid-row:1 }
+  .dish-open img { position:absolute; top:50%; transform:translateY(-50%); left:0; width:var(--thumb); height:var(--thumb); aspect-ratio:1; border-radius:7px }
+  .dish-copy { padding:0; display:flex; flex-direction:column-reverse; gap:4px }
+  .dish-title { font-size:1.09rem; line-height:1.23 }
+  .dish-meta { font-size:.78rem; margin:0 }
+  .dish-bottom { display:contents }
+  .dish-bottom > span { grid-area:2/1; padding-left:calc(var(--thumb) + 13px); font-size:.78rem; line-height:1.4 }
+  .dish-bottom br,.dish-bottom .per-serving,.protein-word { display:none }
+  .dish-bottom b::after { content:" prot."; font-weight:550 }
+  .recipe-energy::before { content:" · " }
+  .dish-quick { grid-area:1/2/3/3; height:40px; width:40px; align-self:center }
+  .dish-quick .icon { height:18px; width:18px }
+  #recipe-dialog { width:100vw; max-height:100dvh; height:100dvh; border-radius:0 }
+  .dish-scroll { padding:15px 17px; flex:1 }
+  .dish-toolbar { padding:calc(7px + env(safe-area-inset-top)) 15px 7px 17px }
+  .dish-hero { display:grid; grid-template-columns:85px minmax(0,1fr); align-items:center; gap:14px }
+  .dish-hero img { width:85px; height:85px; aspect-ratio:1 }
+  #dish-name { font-size:1.28rem; line-height:1.18 }
+  .dish-hero p { margin-top:5px; font-size:.79rem; line-height:1.45 }
+  .dish-hero br { display:none }
+  .dish-hero br + span::before { content:" · " }
+  #dish-nutrition { margin:15px 0 5px; padding-block:10px }
+  #dish-nutrition dt { font-size:.72rem }
+  #dish-nutrition dd { font-size:.88rem }
+  .dish-estimate { font-size:.74rem; margin-top:5px }
+  .dish-estimate span { display:none }
+  .dish-nav { display:flex; position:sticky; top:-15px; z-index:2; justify-content:space-between; margin:11px 0 10px;
+    background:var(--surface); border-bottom:1px solid var(--line) }
+  .dish-nav button { flex:1; font-size:.85rem; min-height:45px; font-weight:500; color:var(--secondary); border-bottom:2px solid transparent }
+  .dish-nav [aria-pressed=true] { border-color:var(--wine); color:var(--wine); font-weight:650 }
+  #recipe-dialog:has(.dish-nav) .dish-scroll > h3,
+  #recipe-dialog:not([data-section=ingredients]):has(.dish-nav) :is(#dish-ingredients,#dish-nutrition,.dish-estimate,.dish-caption),
+  #recipe-dialog:not([data-section=steps]):has(.dish-nav) :is(#dish-steps,#dish-credit),
+  #recipe-dialog:not([data-section=basket]):has(.dish-nav) #dish-basket { display:none }
+  #dish-ingredients { font-size:.91rem }
+  #dish-ingredients li { padding:10px 0; align-items:start }
+  #dish-ingredients strong { min-width:0; flex:none; max-width:42% }
+  #dish-steps { font-size:.96rem; padding-top:5px }
+  #dish-steps li { padding-left:4px; margin-bottom:16px }
+  #dish-form { flex-wrap:wrap; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); gap:10px }
+  #dish-form .stepper { flex:1; min-width:0; width:auto; justify-content:space-between }
+  .stepper button { width:39px; height:43px; flex:none }
+  .stepper label { flex:1; min-width:0; padding:0; justify-content:center; font-size:.81rem }
+  #dish-servings { width:45px; text-align:center; padding:0 2px }
+  #dish-add { flex:none; min-width:0; width:auto; padding:8px 18px }
+  #dish-add > span:first-child { display:none }
+  #dish-add .short-action { display:inline }
+}
+@media screen and (max-width:370px) {
+  .dish-card { gap:3px 8px; --thumb:67px }
+  .dish-title { font-size:1.01rem }
+  .dish-hero { gap:11px; grid-template-columns:66px minmax(0,1fr) }
+  .dish-hero img { height:66px; width:66px }
+  #dish-name { font-size:1.17rem }
+  #dish-nutrition dt { font-size:.68rem }
+  #dish-nutrition dd { font-size:.8rem }
+  .dish-nav button { font-size:.8rem }
+  .dish-scroll { padding-inline:13px }
+  #dish-add { padding:8px 12px }
+  #dish-form { padding-inline:12px; gap:7px }
+  .stepper button { width:35px }
+  .stepper label { font-size:.74rem }
+  #dish-servings { width:39px }
+}

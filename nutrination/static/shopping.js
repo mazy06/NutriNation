@@ -7,6 +7,8 @@ import {retailers} from "./retailers.js";
 
 const shareIcon='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>';
 const checkIcon='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
+const compact=()=>typeof matchMedia==="function" && matchMedia("(max-width:710px)").matches;
+const homeHelp=`<p class="home-help">${checkIcon} Cochez les produits déjà chez vous.</p>`;
 const currency=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"});
 const euro=n=>currency.format(n);
 const date=d=>d.split("-").reverse().join("/");
@@ -203,12 +205,12 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
     return {db,recipe,zone,...purchases(plan,Array.isArray(owned[id])?owned[id]:[])};
   }
 
-  function renderList({dialog,content,footer,combined:p,toggle}) {
+  function renderList({dialog,content,footer,combined:p,toggle,storeStates=new Map()}) {
     const n=p.pending.length;
     const product=r=>{
       const title=r.method==="dry"?"Riz sec":r.label;
       const name=productName(r);
-      const price=priced(r)?`<small>${Math.ceil(r.amount/r.offer.pack)} × ${esc(format(r))} · ${euro(packPrice(r))} · ${date(r.offer.date)}</small>`:"";
+      const price=priced(r)?`<small>${Math.ceil(r.amount/r.offer.pack)} × ${esc(format(r))} · ${euro(packPrice(r))}<span class="pack-date"> · ${date(r.offer.date)}</span></small>`:"";
       return `<li data-week-row="${r.index}">
         <div class="basket-main">
           ${thumbnail(r)}
@@ -220,21 +222,28 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
         <div class="basket-actions">
           <details class="basket-ref">
             <summary>${r.sources.length===1?"Détail par recette":"Détail du cumul · "+r.sources.length}</summary>
-            <div class="ref-data">${r.sources.map(s=>`<div><span>${esc(s.name)}<small>${esc(s.source)}</small></span><b>${esc(weeklyQuantity(s))}</b></div>`).join("")}</div>
+            <div class="ref-data">
+              ${name?`<p class="mobile-reference">${esc(name)}</p>`:""}
+              ${priced(r)?`<p class="mobile-reference">Prix du ${date(r.offer.date)}</p>`:""}
+              ${r.sources.map(s=>`<div><span>${esc(s.name)}<small>${esc(s.source)}</small></span><b>${esc(weeklyQuantity(s))}</b></div>`).join("")}</div>
           </details>
-          <button type="button" class="have-it" data-week-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(title)} de la semaine">${checkIcon}Déjà chez moi</button>
+          <button type="button" class="have-it" title="Déjà chez moi" data-week-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(title)} de la semaine">${checkIcon}<span>Déjà chez moi</span></button>
         </div>
       </li>`;
     };
-    const groups=storeGroups(p).map(g=>{
+    const groups=storeGroups(p).map((g,i)=>{
       const network=g.items[0].network;
       const store=network && retailers({stores:network,brand:""})[0];
       const heading=store?shopBadge({...store,name:g.name}):esc(g.name);
       return `<section class="week-group">
-        <div class="week-store"><h3>${heading} <small>${g.items.length} produit${g.items.length>1?"s":""}</small></h3>
-          <button type="button" class="text-btn" data-share="${esc(g.id)}" aria-label="Partager · ${esc(g.name)}">${shareIcon}Partager</button>
+        <div class="week-store"><h3>
+            <button type="button" class="store-toggle" aria-controls="group-${i}" aria-expanded="${!compact()||i===0}">
+              <span>${heading} <small>${g.items.length} produit${g.items.length>1?"s":""}</small></span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </button></h3>
+          <button type="button" class="text-btn" data-share="${esc(g.id)}" title="Partager ce magasin" aria-label="Partager · ${esc(g.name)}">${shareIcon}Partager</button>
         </div>
-        <ul class="basket-lines">${g.items.map(product).join("")}</ul>
+        <ul class="basket-lines" id="group-${i}">${g.items.map(product).join("")}</ul>
       </section>`;
     }).join("");
     const home=p.home.length?`<details class="at-home">
@@ -242,7 +251,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       <ul>${p.home.map(r=>`<li><span>${esc(r.label)} · ${esc(qty(r,p))}</span><button type="button" data-week-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
     </details>`:"";
     content.innerHTML=home+`<div class="basket-share"><div class="share-preview" hidden></div></div>`+
-      (groups||'<p class="week-done">Tous les ingrédients sont déjà chez vous.</p>');
+      (groups?homeHelp+groups:'<p class="week-done">Tous les ingrédients sont déjà chez vous.</p>');
     if(n) {
       footer.hidden=false;
       footer.innerHTML=`<div aria-live="polite"><b>${n} produit${n>1?"s":""} à acheter</b>
@@ -250,6 +259,15 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
         <button type="button" class="primary share-all" data-share="all">${shareIcon}Partager la liste</button>`;
       bindSharing(dialog,p,esc);
     }
+    content.querySelectorAll(".store-toggle").forEach(button=>{
+      const key=button.closest(".week-store").querySelector("[data-share]").dataset.share;
+      if(storeStates.has(key))button.setAttribute("aria-expanded",storeStates.get(key));
+      button.onclick=()=>{
+        const expanded=button.getAttribute("aria-expanded")!=="true";
+        button.setAttribute("aria-expanded",expanded);
+        storeStates.set(key,expanded);
+      };
+    });
     bindPhotos(content);
     content.querySelectorAll("[data-week-owned],[data-week-restore]").forEach(b=>b.onclick=()=>{
       const row=p.rows[b.dataset.weekOwned??b.dataset.weekRestore];
@@ -282,6 +300,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
         ${reference?`<details class="basket-ref">
           <summary>${choice?"Détails et choix":"Détails"}</summary>
           <div class="ref-data">
+            ${name?`<p class="mobile-reference">${esc(name)}</p>`:""}
             ${choice?`<label>Changer de produit<select data-change="${r.index}" aria-label="Produit pour ${esc(r.label)}">${options}</select></label>`:""}
             ${priced(r)?`<div class="purchase-price"><a href="https://prices.openfoodfacts.org/prices/${r.offer.source}" target="_blank" rel="noopener noreferrer">${Math.ceil(r.amount/r.offer.pack)} × ${esc(format(r))} · ${euro(r.offer.price)} le paquet</a>
                 <small>${esc(p.db.shops[r.offer.id][3])} · ${esc(p.db.shops[r.offer.id][1])} ${esc(p.db.shops[r.offer.id][2])} · ${date(r.offer.date)}</small></div>`:""}
@@ -292,8 +311,8 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
             <small>Code-barres · ${reference.code}</small>
           </div>
         </details>`:""}
-        <button type="button" class="have-it" data-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(heading)} des achats">
-          ${checkIcon}Déjà chez moi
+        <button type="button" class="have-it" title="Déjà chez moi" data-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(heading)} des achats">
+          ${checkIcon}<span>Déjà chez moi</span>
         </button>
       </div>
     </li>`;
@@ -305,8 +324,8 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       return `<option value="${s.id}" ${s.id===preferred?"selected":""}>${esc(name)} · ${esc(zip)} · ${esc(city)} (${s.count}) · nº ${s.id}</option>`;
     }).join("");
     const original=p.rows.filter(r=>r.key!=="water").length;
-    const metrics=`<details class="basket-facts" ${p.complete?"open":""}>
-       <summary>${p.complete?(p.close?"Proche de l’objectif":"Comparer les apports"):"Apports calculés"} · ${p.matched}/${original} produits</summary>
+    const metrics=`<details class="basket-facts" ${p.complete&&!compact()?"open":""}>
+       <summary>${compact()?"Comparer les apports":p.complete?(p.close?"Proche de l’objectif":"Comparer les apports"):"Apports calculés"} · ${p.matched}/${original} produits</summary>
        <table><thead><tr><th></th>${weights.map(([,label])=>`<th scope="col">${label}</th>`).join("")}</tr></thead>
        <tbody>${[["Recette",p.recipe,p.count],["Produits",p.totals,1]].map(([label,values,factor])=>`<tr><th scope="row">${label}</th>${weights.map(([k],i)=>`<td>${fmt(values[k]*factor,i?1:0)}${i?" g":""}</td>`).join("")}</tr>`).join("")}</tbody></table>
        <p>Les apports du repas incluent les ingrédients déjà chez vous. ${p.complete?"Le journal garde les valeurs de la recette.":"La ligne Produits additionne les références mesurables."}</p>
@@ -316,15 +335,18 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       <ul>${p.home.map(r=>`<li><span>${esc(r.label)} · ${esc(qty(r,p))}</span><button type="button" data-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
       ${p.home.length>1?'<button type="button" class="basket-link" data-restore-all>Tout rétablir</button>':""}
     </details>`:"";
-    return `<div class="basket-toolbar"><b>${esc(p.zone)}</b><button type="button" class="basket-link" data-edit>Modifier la zone</button></div>
+    const location=`<div class="basket-toolbar"><b>${esc(p.zone)}</b><button type="button" class="basket-link" data-edit>Modifier la zone</button></div>
       ${n && p.stores.length?`<select class="basket-store" aria-label="Magasin à privilégier"><option value="">Choix automatique</option>${stores}</select>`:""}
       ${p.sameStore>1?`<p class="basket-hint">${p.sameStore} produits chez ${esc(p.store.shop)} dans le même magasin</p>`:""}
+      `;
+    return `${compact()?`<details class="zone-settings"><summary>${esc(p.zone)} · Magasins</summary>${location}</details>`:location}
       ${metrics}
       ${already}
       <div class="basket-price"><b>À acheter · ${n}</b>${p.priced?`<span>${p.priced<n?"Sous-total":"Total"} · <b>${euro(p.cost)}</b></span>`:""}</div>
       ${p.priced?`<p class="basket-hint">${p.priced} prix relevé${p.priced>1?"s":""} pour ${n} ingrédient${n>1?"s":""}</p>`:""}
       ${n?sharingPanel(p,esc):'<p class="basket-complete">Vous avez tous les ingrédients de cette recette.</p>'}
       <div class="basket-status" role="status"></div>
+      ${n?homeHelp:""}
       <ul class="basket-lines">${p.pending.map(r=>line(r,p)).join("")}</ul>
       <details class="basket-info"><summary>Calcul et sources</summary>
       <p>Les pièces et les cuillères ont un poids estimé. Les quantités sont ajustées dans la limite de 35 % pour rapprocher les apports. Pour le riz cuit, 100 g de riz sec donnent environ 270 g cuits. Les quantités libres et l’huile de bain de friture sont exclues des apports.</p>
@@ -336,8 +358,9 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
     const id=slot.dataset.id;
     const count=Number(slot.dataset.amount);
     if(!id || count<=0){slot.replaceChildren();return;}
-    const wasOpen=slot.querySelector("details.basket")?.open??true;
-    slot.innerHTML=`<details class="basket" ${wasOpen||editing?"open":""}><summary>Produits du catalogue</summary><div class="basket-content">${editing||!zone?entry():'<p role="status">Recherche des produits…</p>'}</div></details>`;
+    const inDish=slot.id==="dish-basket";
+    const wasOpen=slot.querySelector("details.basket")?.open??(inDish||!compact());
+    slot.innerHTML=`<details class="basket" ${wasOpen||editing?"open":""}><summary><span class="full-heading">Produits du catalogue</span><span class="mobile-heading">Courses de la recette</span></summary><div class="basket-content">${editing||!zone?entry():'<p role="status">Recherche des produits…</p>'}</div></details>`;
     const container=slot.querySelector(".basket-content");
     const form=container.querySelector("form");
     if (form) {
@@ -349,6 +372,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       const recipe=all.find(r=>r.id===id);
       const p=makePlan(db,recipe,count);
       container.innerHTML=panel(p);
+      if(!inDish && p.pending.length)slot.querySelector(".mobile-heading").textContent="Courses · "+p.pending.length+" produit"+(p.pending.length>1?"s":"");
       bindPhotos(container);
       container.querySelector("[data-edit]").onclick=()=>render(slot,true);
       container.querySelectorAll("[data-owned],[data-restore],[data-restore-all]").forEach(button=>{

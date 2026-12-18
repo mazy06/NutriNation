@@ -97,7 +97,7 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
   const picker=find("#week-recipe"), manager=find(".week-manager");
   const locationBox=find(".week-area");
   let days,storageKey,state,rows,book,db,label,version=0;
-  const plans=new Map();
+  const plans=new Map(),storeStates=new Map();
 
   function updateList() {
     content.replaceChildren();
@@ -114,7 +114,7 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
       return {...plans.get(key),source:source||"Courses uniquement"};
     });
     const combined=combineWeek(db,items,label,preferred,state.home);
-    renderList({dialog,content,footer,combined,toggle:(key,remove)=>{
+    renderList({dialog,content,footer,combined,storeStates,toggle:(key,remove)=>{
       const buttons=[...content.querySelectorAll("[data-week-owned]")];
       const index=buttons.findIndex(b=>combined.rows[b.dataset.weekOwned].identity===key);
       const top=buttons[index]?.getBoundingClientRect().top;
@@ -184,6 +184,7 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
 
   function showWeek(next) {
     days=next;
+    storeStates.clear();
     label=dates.formatRange(days[0],days[6]);
     find("#week-range").textContent=label;
     find("#week-current").hidden=dateKey(weekDays(new Date())[0])===dateKey(days[0]);
@@ -194,7 +195,7 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
     state={extra:{...old.extra},excluded:old.excluded,home:Array.isArray(old.home)?old.home:[]};
     picker.value="";
     showEditor();
-    manager.open=rows.length<4||!rows.some(r=>r.included);
+    manager.open=(!matchMedia("(max-width:710px)").matches && rows.length<4)||!rows.some(r=>r.included);
     find(".week-scroll").scrollTop=0;
   }
 
@@ -203,7 +204,11 @@ export function setupWeek({getDate,readDay,load,save,esc,icon,recipes,catalog,se
     locationBox.innerHTML=edit||!zone?entry():`<div class="basket-toolbar"><b>${esc(zone)}</b><button type="button" class="basket-link" data-edit>Modifier la zone</button></div>`;
     const form=locationBox.querySelector("form");
     if(form) bindArea(form,edit,()=>area(),()=>{plans.clear();area();updateList();});
-    else locationBox.querySelector("[data-edit]").onclick=()=>area(true);
+    else {
+      const editButton=locationBox.querySelector("[data-edit]");
+      editButton.setAttribute("aria-label","Modifier la zone de courses, "+zone);
+      editButton.onclick=()=>area(true);
+    }
   }
 
   find("#week-add").onsubmit=e=>{

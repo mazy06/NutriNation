@@ -36,6 +36,14 @@ const energy = n => fmt(n, 0) + " kcal";
 const dateLong = date => date.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long", year:"numeric"});
 document.querySelectorAll("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
 
+const narrowSearch=matchMedia("(max-width:710px)");
+function fitMobileLayout(){
+  document.querySelectorAll(".source-notes").forEach(box=>box.open=!narrowSearch.matches);
+  $("recipe-query").placeholder=narrowSearch.matches?"Chercher une recette":"Recette, ingrédient ou pays";
+}
+narrowSearch.addEventListener("change",fitMobileLayout);
+fitMobileLayout();
+
 const prefix = "nutrination.v1.";
 let date = new Date();
 let active = "lunch";
@@ -185,6 +193,7 @@ function renderBalance() {
     </svg>
     <dl>${macros.map((k,i) => `<div><dt class="${k}">${nutrients[k]}</dt><dd>${grams(values[k])}${total ?
       `<span class="sr">, ${fmt(100 * weights[i]/total,1)} % de l’énergie des macronutriments</span>` : ""}</dd></div>`).join("")}</dl>`;
+  $("toggle-plate").parentElement.classList.toggle("no-items",!items.length && !mobilePlate);
   $("toggle-plate").innerHTML = mobilePlate ? `<span>${icon("left")} Retour à la liste</span>` :
     `<span>Voir le repas (${items.length})</span><span>${energy(values.kcal)} ${icon("right")}</span>`;
   $("day-title").textContent = "Bilan du " + dateLong(date);
@@ -202,12 +211,12 @@ function shopBadge(shop) {
 }
 
 function productDetails(p, portionLabel = false) {
-  if (isRecipe(p)) return `<button class="recipe-link">Voir la recette · ${energy(p.kcal)}/portion</button>`;
+  if (isRecipe(p)) return `<button class="recipe-link">Voir la recette<span class="portion-kcal"> · ${energy(p.kcal)}/portion</span></button>`;
   const shops = retailers(p);
   const same = sameSign(p.brand, shops);
   const label = same ? shopBadge(shops[0]) : esc(p.brand || p.code);
-  const base = portionLabel ? ` · 100 ${p.unit}` : "";
-  const line = `<p class="muted" title="${esc(p.code)}">${label}${base}${origin(p)}</p>`;
+  const base = portionLabel ? `<span class="reference-unit"> · 100 ${p.unit}</span>` : "";
+  const line = `<p class="muted" title="${esc(p.code)}">${label}${base}<span class="vintage">${origin(p)}</span></p>`;
   if (!shops.length || same) return line;
   const more = shops.length > 2 ? `<details class="other-shops"><summary>+${shops.length-2}</summary>
     <div>${shops.slice(2).map(shopBadge).join("")}</div></details>` : "";
@@ -370,6 +379,7 @@ $("items").onkeydown = e => { if (e.key === "Enter" && e.target.closest(".quanti
 
 const liked = food => favorites.some(f => sameFood(f,food));
 function drawResults() {
+  $("products").classList.toggle("is-favorites",favoritesOnly);
   const rows = results.map((p,i) => {
     const saved = liked(p);
     const name = esc(p.name);
@@ -378,9 +388,10 @@ function drawResults() {
     ).join("");
     return `<article data-index="${i}" class="product">${productPhoto(p)}
       <div class="info"><h3>${name}</h3>
-      <div class="details">${productDetails(p, true)}</div>${checkLabel(p)}</div>
-      <strong class="kcal">${energy(p.kcal)}</strong>
-      <div class="macros">${macroValues}</div>
+      <button type="button" class="food-toggle" aria-label="Détails de ${name}" aria-expanded="false" aria-controls="info-${i} macros-${i}">${icon("down")}</button>
+      <div id="info-${i}" class="details">${productDetails(p, true)}</div>${checkLabel(p)}</div>
+      <strong class="kcal" data-base=" / 100 ${p.unit}">${energy(p.kcal)}</strong>
+      <div id="macros-${i}" class="macros">${macroValues}</div>
       <button class="love" aria-pressed="${saved}" aria-label="Favori, ${name}" title="Favori">${icon("heart")}</button>
       <button class="add" aria-label="Ajouter 100 ${p.unit} de ${name}" title="Ajouter 100 ${p.unit}">${icon("plus")}</button></article>`;
   }).join("");
@@ -402,6 +413,10 @@ $("products").onclick = e => {
   if (button.id === "retry") return refresh();
   const index = Number(button.closest(".product").dataset.index);
   const p = results[index];
+  if (button.classList.contains("food-toggle")) {
+    button.setAttribute("aria-expanded",button.getAttribute("aria-expanded")!=="true");
+    return;
+  }
   if (button.classList.contains("love")) {
     if (liked(p)) favorites = favorites.filter(f=>!sameFood(f,p));
     else favorites.push(p);

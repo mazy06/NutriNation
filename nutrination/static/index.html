@@ -16,11 +16,11 @@
     <div class="wrap top-inner">
       <div class="brand"><img width="39" height="43" alt="" src="/mark.svg"><span>Nutri<em>Nation</em></span></div>
       <nav class="top-actions" aria-label="Navigation principale">
-        <a class="studies" href="/etudes/comparaison.html" aria-label="Étude nutritionnelle"><span data-icon="book"></span><span>Étude<span class="wide-label"> nutritionnelle</span></span></a>
-        <button id="week-open" type="button" class="outline" aria-label="Courses de la semaine" aria-haspopup="dialog" aria-controls="week-dialog">
+        <a class="studies" title="Étude nutritionnelle" href="/etudes/comparaison.html" aria-label="Étude nutritionnelle"><span data-icon="book"></span><span>Étude<span class="wide-label"> nutritionnelle</span></span></a>
+        <button id="week-open" title="Courses de la semaine" type="button" class="outline" aria-label="Courses de la semaine" aria-haspopup="dialog" aria-controls="week-dialog">
           <span data-icon="basket"></span><span>Courses<span class="wide-label"> de la semaine</span></span>
         </button>
-        <button id="summary" aria-label="Bilan de la journée" class="outline" aria-expanded="false" aria-controls="day">
+        <button id="summary" title="Bilan de la journée" aria-label="Bilan de la journée" class="outline" aria-expanded="false" aria-controls="day">
           <span data-icon="chart"></span><span>Bilan<span class="wide-label"> de la journée</span></span>
         </button>
       </nav>
@@ -109,8 +109,11 @@
           </div>
           <div id="recipe-list"></div>
           <button id="recipe-more" type="button" class="outline" hidden>Voir plus de recettes</button>
-          <p class="note">Apports estimés par portion. Le temps indiqué additionne préparation et cuisson, hors repos et trempage. Vérifiez les ingrédients en cas d’allergie.</p>
-          <p class="note">Recettes adaptées de <a href="https://theunitools.com/en/data" target="_blank" rel="noopener noreferrer">UniTools · theunitools.com</a> sous <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Crédits des photos sur chaque fiche.</p>
+          <details class="source-notes" open>
+            <summary>Apports et crédits des recettes</summary>
+            <p class="note">Apports estimés par portion. Le temps indiqué additionne préparation et cuisson, hors repos et trempage. Vérifiez les ingrédients en cas d’allergie.</p>
+            <p class="note">Recettes adaptées de <a href="https://theunitools.com/en/data" target="_blank" rel="noopener noreferrer">UniTools · theunitools.com</a> sous <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Crédits des photos sur chaque fiche.</p>
+          </details>
         </section>
         <div id="food-results">
         <div class="columns">
@@ -137,12 +140,15 @@
     </div>
     <div class="mobile-bar"><button class="primary spread" id="toggle-plate"></button></div>
     <footer>
-      <div class="spread footer-nav">
-        <span class="storage"><span data-icon="device"></span><span id="storage-text">Enregistrement sur cet appareil</span></span>
-        <a href="/inventaire/">Inventaire des enseignes et des marques</a>
-      </div>
-      Source <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · Données sous ODbL · Apports estimés<br>
-      Photos des contributeurs d’Open Food Facts sous <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" rel="noopener noreferrer" target="_blank">CC BY-SA 3.0</a>
+      <details class="source-notes" open>
+        <summary>Sources et informations</summary>
+        <div class="spread footer-nav">
+          <span class="storage"><span data-icon="device"></span><span id="storage-text">Enregistrement sur cet appareil</span></span>
+          <a href="/inventaire/">Inventaire des enseignes et des marques</a>
+        </div>
+        Source <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · Données sous ODbL · Apports estimés<br>
+        Photos des contributeurs d’Open Food Facts sous <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" rel="noopener noreferrer" target="_blank">CC BY-SA 3.0</a>
+      </details>
     </footer>
   </main>
   <dialog id="photo-dialog" aria-labelledby="photo-title">
@@ -163,6 +169,11 @@
     </div>
     <div class="dish-scroll" tabindex="0" role="region" aria-label="Fiche recette">
       <div id="dish-overview"></div>
+      <nav class="dish-nav" aria-label="Rubriques de la recette">
+        <button type="button" data-section="ingredients" aria-controls="dish-ingredients" aria-pressed="true">Ingrédients</button>
+        <button type="button" data-section="steps" aria-controls="dish-steps" aria-pressed="false">Préparation</button>
+        <button type="button" data-section="basket" aria-controls="dish-basket" aria-pressed="false">Courses</button>
+      </nav>
       <h3>Ingrédients <span id="ingredient-count"></span></h3>
       <ul id="dish-ingredients"></ul>
       <section id="dish-basket" class="basket-slot" aria-label="Courses pour cette recette"></section>
