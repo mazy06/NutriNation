@@ -7,6 +7,7 @@
   <title>Journal alimentaire · NutriNation</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="./recipes.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -49,7 +50,7 @@
     <nav id="meals" aria-label="Choisir le repas"></nav>
     <div id="workspace">
       <section id="library" aria-label="Recherche des aliments">
-        <div class="search-line">
+        <div class="search-line" id="food-search">
           <div class="search">
             <span data-icon="search"></span>
             <input id="query" type="search" maxlength="100" placeholder="Rechercher un aliment, une marque ou un code-barres" aria-label="Rechercher un aliment, une marque ou un code-barres" autocomplete="off">
@@ -63,12 +64,19 @@
             <span data-icon="down"></span>
           </div>
         </div>
+        <div class="search-line" id="recipe-search" hidden>
+          <div class="search"><span data-icon="search"></span>
+            <input id="recipe-query" type="search" maxlength="100" placeholder="Recette, ingrédient ou pays" aria-label="Rechercher une recette, un ingrédient ou un pays" autocomplete="off">
+          </div>
+          <button type="button" class="outline" id="filters-toggle" aria-expanded="false" aria-controls="recipe-filters"><span data-icon="sliders"></span><span id="filters-label">Filtres</span></button>
+        </div>
         <div class="subnav">
           <div class="modes">
             <button id="catalog" aria-pressed="true"><span data-icon="book"></span>Catalogue</button>
+            <button id="recipes" aria-pressed="false" aria-controls="recipe-library"><span data-icon="chef"></span>Recettes</button>
             <button id="stars" aria-pressed="false"><span data-icon="heart"></span>Favoris</button>
           </div>
-          <button id="custom" class="text-btn" aria-expanded="false" aria-controls="entry"><span data-icon="edit"></span>Saisie manuelle</button>
+          <button id="custom" class="text-btn" aria-label="Saisie manuelle" aria-expanded="false" aria-controls="entry"><span data-icon="edit"></span>Saisie manuelle</button>
         </div>
         <form id="entry" class="surface" hidden>
           <div class="spread"><h3>Nouvel aliment</h3><button type="button" aria-label="Fermer la saisie" id="cancel" data-icon="x"></button></div>
@@ -81,6 +89,26 @@
           <p id="entry-error" role="alert"></p>
           <button class="primary" type="submit">Ajouter au repas</button>
         </form>
+        <section id="recipe-library" aria-label="Recettes" hidden>
+          <form id="recipe-filters" hidden>
+            <label>Protéines min. (g)<input name="protein" type="number" step="any" min="0" placeholder="30" inputmode="decimal"></label>
+            <label>Calories min.<input name="min" type="number" step="any" min="0" placeholder="400" inputmode="numeric"></label>
+            <label>Calories max.<input name="max" type="number" step="any" min="0" placeholder="650" inputmode="numeric"></label>
+            <label>Durée totale<select name="time"><option value="">Toutes</option><option value="30">≤ 30 min</option><option value="45">≤ 45 min</option><option value="60">≤ 1 h</option><option value="90">≤ 1 h 30</option><option value="120">≤ 2 h</option></select></label>
+            <label>Type de recette<select name="category"><option value="">Tous</option><option>Plat</option><option>Soupe</option><option>Salade</option><option>Petit déjeuner</option><option>En-cas</option></select></label>
+            <label>Ingrédient principal<select name="family"><option value="">Tous</option><option>Poisson et fruits de mer</option><option>Volaille</option><option>Bœuf</option><option>Agneau et mouton</option><option>Porc</option><option>Autres viandes</option></select></label>
+            <div class="spread"><span>Apports par portion</span><button class="text-btn" id="recipe-reset" type="button">Réinitialiser</button></div>
+          </form>
+          <div class="spread recipe-heading">
+            <h2 id="recipe-count" aria-live="polite">123 recettes</h2>
+            <select id="recipe-sort" aria-label="Trier les recettes"><option value="selection">Sélection</option><option value="time">Les plus rapides</option><option value="protein">Plus de protéines</option><option value="kcal">Moins de calories</option><option value="name">De A à Z</option></select>
+          </div>
+          <div id="recipe-list"></div>
+          <button id="recipe-more" type="button" class="outline" hidden>Voir plus de recettes</button>
+          <p class="note">Apports estimés par portion. Le temps indiqué additionne préparation et cuisson, hors repos et trempage. Vérifiez les ingrédients en cas d’allergie.</p>
+          <p class="note">Recettes adaptées de <a href="https://theunitools.com/en/data" target="_blank" rel="noopener noreferrer">UniTools · theunitools.com</a> sous <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Crédits des photos sur chaque fiche.</p>
+        </section>
+        <div id="food-results">
         <div class="columns">
           <h2 id="library-title">Suggestions</h2><span>Énergie</span>
           <span>Protéines</span><span>Glucides</span><span>Lipides</span>
@@ -88,6 +116,7 @@
         <div id="products" aria-busy="true"></div>
         <button id="more" class="outline" hidden>Voir plus de résultats</button>
         <p class="note">Les valeurs sont indiquées pour 100 g ou 100 ml. Vérifiez l’unité et les apports sur l’emballage, notamment pour les aliments crus ou cuits.</p>
+        </div>
       </section>
       <aside id="plate">
         <div class="surface plate-content">
@@ -122,6 +151,29 @@
       <div id="photo-view"></div>
       <p class="note">Photo des contributeurs d’Open Food Facts · <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></p>
     </div>
+  </dialog>
+  <dialog id="recipe-dialog" aria-labelledby="dish-name">
+    <div class="dish-toolbar">
+      <span id="dish-region"></span>
+      <button id="dish-close" type="button" aria-label="Fermer la recette" data-icon="x" autofocus></button>
+    </div>
+    <div class="dish-scroll" tabindex="0" role="region" aria-label="Fiche recette">
+      <div id="dish-overview"></div>
+      <h3>Ingrédients <span id="ingredient-count"></span></h3>
+      <ul id="dish-ingredients"></ul>
+      <h3>Préparation</h3>
+      <ol id="dish-steps"></ol>
+      <div id="dish-credit"></div>
+    </div>
+    <form id="dish-form">
+      <div class="stepper">
+        <button id="dish-minus" type="button" aria-label="Retirer une demi-portion">−</button>
+        <label><input id="dish-servings" inputmode="decimal" maxlength="8" aria-label="Nombre de portions" aria-describedby="dish-error" value="1" autocomplete="off"><span id="dish-unit">portion</span></label>
+        <button id="dish-plus" type="button" aria-label="Ajouter une demi-portion">+</button>
+      </div>
+      <button type="submit" class="primary" id="dish-add"></button>
+      <p role="alert" id="dish-error" hidden>Indiquez de 0,01 à 10 000 portions, avec deux décimales au maximum.</p>
+    </form>
   </dialog>
   <div id="toast" role="status"></div>
 </body>

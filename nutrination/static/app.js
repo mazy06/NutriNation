@@ -1,8 +1,11 @@
+import {setupRecipes} from "./recipes.js";
 import {foodIcon} from "./food-icons.js";
 import {retailers, sameSign} from "./retailers.js";
-import {formatAmount as fmt, sameFood, addFood, dateKey, isFood, meals, nutrients, portion, totals} from "./meals.js";
+import {isMealItem, isRecipe, addRecipe, formatAmount as fmt, sameFood, addFood, dateKey, isFood, meals, nutrients, portion, totals} from "./meals.js";
 
 const paths = {
+  chef: "M5 15a5 5 0 1 1 2.8-9.2 4.5 4.5 0 0 1 8.4 0A5 5 0 1 1 19 15v6H5zM5 17h14M10 13l-1-3m5 3 1-3",
+  sliders: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   calendar: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2",
   chart: "M3 3v18h18M8 16V9m5 7V5m5 11v-4",
   down: "m6 9 6 6 6-6",
@@ -24,7 +27,7 @@ const paths = {
 const icon = name => `<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const origin = p => p.code.startsWith("local-") ? "" : p.edition === "2026" ? " · 2026" : " · 2017";
+const origin = p => isRecipe(p) || p.code.startsWith("local-") ? "" : p.edition === "2026" ? " · 2026" : " · 2017";
 const checkLabel = p => p.check ? '<span class="verify">Vérifiez les valeurs sur l’emballage</span>' : "";
 const grams = n => fmt(n) + " g";
 const energy = n => fmt(n, 0) + " kcal";
@@ -35,6 +38,7 @@ const prefix = "nutrination.v1.";
 let date = new Date();
 let active = "lunch";
 let favoritesOnly = false;
+let recipesOnly = false;
 let mobilePlate = false;
 let timer, controller, toastTimer;
 let results = [];
@@ -68,7 +72,7 @@ function save(key, value) {
 function loadDay() {
   const data = load(dateKey(date), {});
   return Object.fromEntries(Object.keys(meals).map(id => [id, Array.isArray(data[id])
-    ? data[id].filter(p => isFood(p) && Number.isFinite(p.amount) && portion(p.amount))
+    ? data[id].filter(isMealItem)
     : []]));
 }
 function setDate(key) {
@@ -103,7 +107,7 @@ function selectMeal(id) {
   active = id;
   for (const b of $("meals").children) b.setAttribute("aria-pressed", b.dataset.meal === id);
   renderPlate();
-  refresh();
+  if (!recipesOnly) refresh();
 }
 $("meals").innerHTML = Object.entries(meals).map(([id,[label,short,symbol]]) =>
   `<button data-meal="${id}" aria-label="${label}">${icon(symbol)}<span class="long">${label}</span><span class="short">${short}</span></button>`).join("");
@@ -172,14 +176,14 @@ function renderBalance() {
     return rect;
   }).join("") : "";
   $("meal-name").textContent = meals[active][0];
-  $("portion-count").textContent = items.length + (items.length > 1 ? " aliments" : " aliment");
+  $("portion-count").textContent = items.length + (items.length > 1 ? " éléments" : " élément");
   $("nutrition").innerHTML = `<div class="energy"><strong>${fmt(values.kcal,0)}</strong> kcal</div>
     <svg class="distribution" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true">
       <title>Répartition estimée de l’énergie des macronutriments</title>${repartition}
     </svg>
     <dl>${macros.map((k,i) => `<div><dt class="${k}">${nutrients[k]}</dt><dd>${grams(values[k])}${total ?
       `<span class="sr">, ${fmt(100 * weights[i]/total,1)} % de l’énergie des macronutriments</span>` : ""}</dd></div>`).join("")}</dl>`;
-  $("toggle-plate").innerHTML = mobilePlate ? `<span>${icon("left")} Retour aux aliments</span>` :
+  $("toggle-plate").innerHTML = mobilePlate ? `<span>${icon("left")} Retour à la liste</span>` :
     `<span>Voir le repas (${items.length})</span><span>${energy(values.kcal)} ${icon("right")}</span>`;
   $("day-title").textContent = "Bilan du " + dateLong(date);
   const rows = [...Object.entries(meals).map(([id, [label]]) => [label, totals(day[id])]),
@@ -187,7 +191,7 @@ function renderBalance() {
   $("day-content").innerHTML = `<table><thead><tr><th>Repas</th><th>kcal</th><th>Prot.</th><th>Gluc.</th><th>Lip.</th></tr></thead><tbody>${rows.map(([label, t]) =>
     `<tr><th scope="row">${label}</th><td>${fmt(t.kcal,0)}</td>${macros.map(k=>`<td>${grams(t[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>
     <div class="print-only">${Object.entries(meals).map(([id,[label]]) => day[id].length ?
-      `<h3>${label}</h3>${day[id].map(p=>`<p>${esc(p.name)} · ${esc(p.brand)}${origin(p)} · ${fmt(p.amount,2)} ${p.unit} · ${energy(totals([p]).kcal)}</p>`).join("")}` : "").join("")}</div>`;
+      `<h3>${label}</h3>${day[id].map(p=>`<p>${esc(p.name)} · ${isRecipe(p) ? "Recette" : esc(p.brand)}${origin(p)} · ${fmt(p.amount,2)} ${p.unit}${isRecipe(p) && p.amount >= 2 ? "s" : ""} · ${energy(totals([p]).kcal)}</p>`).join("")}` : "").join("")}</div>`;
 }
 function shopBadge(shop) {
   const logo = shop.file ? `<img width="19" height="19" alt="" src="/enseignes/${shop.file}">` : "";
@@ -196,6 +200,7 @@ function shopBadge(shop) {
 }
 
 function productDetails(p, portionLabel = false) {
+  if (isRecipe(p)) return `<button class="recipe-link">Voir la recette · ${energy(p.kcal)}/portion</button>`;
   const shops = retailers(p);
   const same = sameSign(p.brand, shops);
   const label = same ? shopBadge(shops[0]) : esc(p.brand || p.code);
@@ -223,6 +228,7 @@ function restoreStores(card, p, catalogue) {
 }
 
 function productPhoto(product) {
+  if (isRecipe(product)) return `<button type="button" class="dish-thumb" aria-label="Voir la recette de ${esc(product.name)}"><img alt="" src="./recettes/${product.code.slice(8)}.webp"></button>`;
   const local = !/^[0-9]{1,32}$/.test(product.code);
   const year = product.edition === "2026" ? "2026" : "2017";
   const path = local ? "" : `data-src="/photos/${year}/${product.code}.jpg"`;
@@ -292,11 +298,11 @@ function renderPlate() {
     <button class="remove" aria-label="Retirer ${esc(p.name)}">${icon("trash")}</button></div>
     ${checkLabel(p)}<div class="spread">
     <div class="quantity"><input aria-label="Quantité de ${esc(p.name)}" inputmode="decimal" maxlength="8" value="${String(p.amount).replace(".", ",")}">
-    <select aria-label="Unité de référence de ${esc(p.name)}" title="Choisissez la base de l’étiquette, sans conversion de poids">
-    ${["g","ml"].map(u=>`<option ${u === p.unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
+    ${isRecipe(p) ? `<span class="quantity-unit">portion${p.amount >= 2 ? "s" : ""}</span>` : `<select aria-label="Unité de référence de ${esc(p.name)}" title="Choisissez la base de l’étiquette, sans conversion de poids">
+    ${["g","ml"].map(u=>`<option ${u === p.unit ? "selected" : ""}>${u}</option>`).join("")}</select>`}</div>
     <strong>${energy(totals([p]).kcal)}</strong></div></div>`).join("") +
-    '<p class="note">Choisissez g ou ml selon l’étiquette. Changer l’unité ne convertit pas le poids en volume.</p>' :
-    `<div class="empty">${emptyDish}<h3>Composez votre repas</h3><p>Ajoutez un aliment avec le bouton <b>+</b> du catalogue, puis ajustez sa portion ici.</p></div>`;
+    (day[active].some(p=>!isRecipe(p)) ? '<p class="note">Choisissez g ou ml selon l’étiquette. Changer l’unité ne convertit pas le poids en volume.</p>' : "") :
+    `<div class="empty">${emptyDish}<h3>Composez votre repas</h3><p>Ajoutez un aliment ou une recette avec le bouton <b>+</b>, puis ajustez la quantité ici.</p></div>`;
   $("items").querySelectorAll(".item").forEach((el, i) => restoreStores(el, day[active][i], false));
   observePhotos();
 }
@@ -305,6 +311,11 @@ function commit() {
   renderPlate();
 }
 $("items").onclick = e => {
+  const recipe = e.target.closest(".recipe-link, .dish-thumb");
+  if (recipe) {
+    const item = day[active][Number(recipe.closest(".item").dataset.index)];
+    return recipeBook.open(item.code.slice(8), item);
+  }
   const button = e.target.closest(".remove");
   if (!button) return;
   const i = Number(button.closest(".item").dataset.index);
@@ -325,6 +336,7 @@ $("items").oninput = e => {
     el.setAttribute("aria-invalid", !amount);
     if (!amount) return;
     item.amount = amount;
+    if (isRecipe(item)) row.querySelector(".quantity-unit").textContent = amount >= 2 ? "portions" : "portion";
     row.querySelector("strong").textContent = energy(totals([item]).kcal);
   }
   save(dateKey(date), day);
@@ -428,7 +440,39 @@ $("edition").onchange = () => {
   refresh();
 };
 $("more").onclick = () => refresh(true);
+const recipeBook = setupRecipes({
+  notify, esc, icon,
+  meal: () => active,
+  submit(recipe, amount, item) {
+    if (item) item.amount = amount;
+    else if (!addRecipe(day[active], recipe, amount)) return false;
+    commit();
+    notify(`${recipe.name} · ${fmt(amount,2)} portion${amount >= 2 ? "s" : ""} ${item ? "· quantité modifiée" : "· " + meals[active][0]}`);
+    return true;
+  }
+});
+function browseRecipes(value) {
+  recipesOnly = value;
+  if (!location.hash || location.hash === "#recettes") {
+    history.replaceState(history.state,"",location.pathname + location.search + (value ? "#recettes" : ""));
+  }
+  $("recipes").setAttribute("aria-pressed",value);
+  $("food-search").hidden = $("food-results").hidden = $("custom").hidden = value;
+  $("recipe-search").hidden = $("recipe-library").hidden = !value;
+  if (value) {
+    $("catalog").setAttribute("aria-pressed",false);
+    $("stars").setAttribute("aria-pressed",false);
+    $("entry").hidden = true;
+    $("custom").setAttribute("aria-expanded",false);
+    clearTimeout(timer);
+    controller?.abort();
+    recipeBook.show();
+  }
+}
+$("recipes").onclick = () => browseRecipes(true);
+if (location.hash === "#recettes") browseRecipes(true);
 function toggleFavorites(value) {
+  browseRecipes(false);
   favoritesOnly = value;
   $("edition").closest(".source").hidden = value;
   $("stars").setAttribute("aria-pressed", value);

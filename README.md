@@ -1,6 +1,12 @@
 # NutriNation
 
-Composer ses repas et calculer l’énergie, les protéines, les glucides et les lipides par portion, par repas et par jour. La recherche et les calculs fonctionnent hors ligne avec deux éditions d’Open Food Facts. Les photos nécessitent une connexion lors du premier affichage. Les fiches historiques restent consultables et les repas déjà enregistrés conservent leurs valeurs.
+Composer ses repas et calculer l’énergie, les protéines, les glucides et les lipides par portion, par repas et par jour. La recherche et les calculs fonctionnent hors ligne avec deux éditions d’Open Food Facts. Les photos des produits nécessitent une connexion lors du premier affichage. Les 123 recettes et leurs photos sont incluses dans l’application. Les fiches historiques restent consultables et les repas déjà enregistrés conservent leurs valeurs.
+
+## Choisir une recette
+
+Ouvrir [les recettes en local](http://127.0.0.1:8765/#recettes) ou [la démo publique](https://mazytoufik.com/demos/nutrination/index.html#recettes). Rechercher un plat, un ingrédient ou un pays. Les filtres combinent temps de préparation et de cuisson, calories, protéines, type de plat et ingrédient principal.
+
+Le bouton **+** ajoute une portion au repas sélectionné. Ouvrir la fiche pour lire les étapes et ajuster les portions. Les ingrédients et les apports se recalculent ensemble. Depuis le repas, **Voir la recette** permet de modifier la quantité. [Consulter les sources, les licences et un exemple de calcul](docs/recettes.md).
 
 ## Deux éditions, un même calcul
 
@@ -91,7 +97,7 @@ python3 inventaire/generer.py
 
 ## Fiabilité des calculs
 
-Chaque apport correspond à la valeur de référence multipliée par la quantité, puis divisée par 100. Les totaux sont calculés avant arrondi, d’où un écart possible avec la somme des chiffres affichés. L’énergie vient du champ `energy_100g` en kJ divisé par 4,184. La barre représente les parts relatives des trois macronutriments à raison de 4, 4 et 9 kcal/g. Cette estimation peut différer de l’énergie déclarée, notamment pour les aliments contenant des fibres ou des polyols.
+Pour un produit, chaque apport correspond à la valeur de référence multipliée par la quantité, puis divisée par 100. Pour une recette, le journal multiplie les apports estimés par portion par le nombre de portions choisi. Les totaux sont calculés avant arrondi, d’où un écart possible avec la somme des chiffres affichés. Pour les produits, l’énergie vient du champ `energy_100g` en kJ divisé par 4,184. La barre représente les parts relatives des trois macronutriments à raison de 4, 4 et 9 kcal/g. Cette estimation peut différer de l’énergie déclarée, notamment pour les aliments contenant des fibres ou des polyols.
 
 **Vérifier l’étiquette.** Une fiche peut être ancienne même dans l’export récent. Une alerte signale les écarts entre l’énergie et le calcul 4/4/9 au-delà de 30 kcal et de 20 %. En 2026, elle signale aussi une erreur déclarée par Open Food Facts ou une divergence entre les champs kJ et kcal supérieure à la fois à 10 kcal et à 10 %. L’absence d’alerte ne garantit pas l’exactitude des apports.
 

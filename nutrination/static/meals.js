@@ -19,7 +19,7 @@ export function portion(value) {
 export function totals(items) {
   const sum = {kcal: 0, protein: 0, carbs: 0, fat: 0};
   for (const item of items) {
-    for (const key of Object.keys(sum)) sum[key] += item[key] * item.amount / 100;
+    for (const key of Object.keys(sum)) sum[key] += item[key] * item.amount / (isRecipe(item) ? 1 : 100);
   }
   return sum;
 }
@@ -28,6 +28,32 @@ export function totals(items) {
 // fasse basculer l’arrondi de l’affichage. Les calculs gardent la valeur brute.
 export function formatAmount(n, decimals = 1) {
   return Number(n.toPrecision(14)).toLocaleString("fr-FR", {maximumFractionDigits: decimals});
+}
+
+// Les fiches de recettes contiennent les apports d’une portion, sans masse fictive.
+export function isRecipe(item) {
+  return item?.unit === "portion" && typeof item.code === "string" && /^recette-[a-z0-9-]+$/.test(item.code);
+}
+
+export function isMealItem(item) {
+  if (!Number.isFinite(item?.amount) || !portion(item.amount)) return false;
+  if (!isRecipe(item)) return isFood(item);
+  return typeof item.name === "string" && !!item.name.trim() &&
+    Object.keys(nutrients).every(k => Number.isFinite(item[k]) && item[k] >= 0 && item[k] <= 10000);
+}
+
+export function addRecipe(items, recipe, amount) {
+  const {id, name, kcal, protein, carbs, fat} = recipe;
+  const item = {code:"recette-" + id, name, unit:"portion", amount, kcal, protein, carbs, fat};
+  if (!isRecipe(item) || !isMealItem(item)) return false;
+  const previous = items.find(row => row.code === item.code);
+  if (!previous) items.push(item);
+  else {
+    const next = portion((previous.amount + amount).toFixed(2));
+    if (next === null) return false;
+    previous.amount = next;
+  }
+  return true;
 }
 
 export function isFood(food) {

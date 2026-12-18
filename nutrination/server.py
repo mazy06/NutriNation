@@ -21,6 +21,9 @@ PAGES["/inventaire/"] = DOCS / "inventaire.html"
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/recettes.json": ("recettes.json", "application/json"),
+    "/recipes.js": ("recipes.js", "text/javascript"),
+    "/recipes.css": ("recipes.css", "text/css"),
     "/meals.js": ("meals.js", "text/javascript"),
     "/food-icons.js": ("food-icons.js", "text/javascript"),
     "/retailers.json": ("retailers.json", "application/json"),
@@ -28,6 +31,9 @@ ASSETS = {
     "/style.css": ("style.css", "text/css"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
 }
+for image in (STATIC / "recettes").glob("*.webp"):
+    if re.fullmatch(r"[a-z0-9-]+", image.stem):
+        ASSETS["/recettes/" + image.name] = (image.relative_to(STATIC), "image/webp")
 LOGO_TYPES = {".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml",
               ".webp": "image/webp", ".jpeg": "image/jpeg"}
 for logo in (STATIC / "enseignes").iterdir():
@@ -99,7 +105,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", mime if mime.startswith("image/") else mime + "; charset=utf-8")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "private, max-age=86400" if mime == "image/jpeg" and data else "no-store")
+        self.send_header("Cache-Control", "private, max-age=86400" if mime in {"image/jpeg", "image/webp"} and data else "no-store")
         # Les pages autonomes ont leur propre politique avec l’empreinte du script intégré.
         policy = "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; "
         if mime != "text/html" or status != 200 or self.path.split("?", 1)[0] not in PAGES:
