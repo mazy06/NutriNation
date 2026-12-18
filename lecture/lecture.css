@@ -72,13 +72,23 @@ blockquote p{margin:7px 0 0;font:1.2rem/1.5 var(--text);color:var(--ink)}
 pre{font:14px/1.58 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);padding:12px 16px}
 code{font: .87em var(--mono);overflow-wrap:anywhere}
 img{display:block;width:100%;height:auto;margin:22px auto 16px;background:var(--paper)}
-.scroll{overflow:auto;margin:14px 0 19px}
-table{width:100%;font-size:.88rem;border-collapse:collapse;line-height:1.4;background:var(--paper);border-block:1.5px solid var(--ink)}
-td,th{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
-thead th{color:var(--ink);font-weight:600;border-bottom:1px solid var(--muted)}
-td:first-child,th:first-child,.markdown-table td,.markdown-table th{text-align:left}
-tbody tr:nth-child(even){background:oklch(97% .004 257)}
-tbody .subtotal td{font-weight:650;border-top:1px solid var(--ink)}
+.scroll{overflow:auto}
+.nn-tableau .nn-legende{scroll-margin-top:var(--bar-offset)}
+.nn-tableau .nn-zone .nn-texte{hyphens:auto}
+.nn-tableau .nn-zone thead th{hyphens:none}
+.nn-tableau .nn-zone th[scope=row]:not(.nn-nombre){min-width:8em}
+.nn-tableau .nn-zone td.nn-texte{min-width:5.5em}
+.nn-tableau .nn-zone thead th:not(:first-child){min-width:3em}
+.nn-guide .nn-zone th[scope=row]{color:var(--blue)}
+.nn-guide .nn-zone code{font-size:.9em;padding:0;background:none}
+.colonnes:not([hidden]){display:flex;align-items:center;margin:-5px 0 4px;gap:4px}
+.colonnes span{color:var(--muted);font-size:.82rem;margin-right:auto;padding-left:4px}
+.colonnes button{min-width:42px;min-height:40px;color:var(--blue)}
+.colonnes button:disabled{color:var(--line);cursor:default}
+.colonnes button:enabled:hover{background:var(--soft)}
+.colonnes button:first-of-type svg{transform:rotate(90deg)}
+.colonnes button:last-of-type svg{transform:rotate(-90deg)}
+.nn-tableau .nn-zone :is(td,th)[hidden]{display:none}
 .prose>p:has(strong:first-child){text-wrap:pretty}
 footer{font-size:.86rem;margin:36px 0 0;border-top:1px solid var(--line);border-bottom:none}
 .input,.out-label{display:none}
@@ -160,8 +170,19 @@ html:has(#visionneuse[open]){overflow:hidden}
   main{margin-top:26px}
   blockquote{padding:16px 0;margin:24px 0 20px}
   blockquote p{font-size:1.12rem}
-  td,th{padding:9px 8px}
-  table{font-size:.84rem}
+  .nn-tableau .nn-zone th[scope=row]:not(.nn-nombre){min-width:7.6em}
+  .nn-tableau:not(.nn-guide) .nn-zone tr>:first-child:not(.nn-nombre){width:34vw}
+  .nn-guide .nn-zone .nn-texte{hyphens:manual}
+  .nn-guide .nn-zone :is(table,tbody,tr){display:block}
+  .nn-guide .nn-zone thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .nn-guide .nn-zone tr>:is(th[scope=row],td.nn-texte){
+    display:block;position:static;width:auto;max-width:none;min-width:0;
+    padding:3px 9px;border:0;text-align:left
+  }
+  .nn-guide .nn-zone tr>th[scope=row]{font-weight:650}
+  .nn-guide .nn-zone tbody tr{padding:10px 0}
+  .nn-guide .nn-zone tbody tr+tr{border-top:1px solid var(--line)}
+  .nn-guide .nn-zone td::before{content:attr(data-colonne) " · ";color:var(--muted);font-weight:600}
   .show-code,.zoom{min-height:40px}
 }
 @media(max-width:380px){
@@ -175,7 +196,12 @@ html:has(#visionneuse[open]){overflow:hidden}
   body,main{width:100%}
   header,footer,.tools,#plan,.show-code,.copy,.zoom,#visionneuse{display:none!important}
   h1,h2,h3,.cell-tools,.out-label{break-after:avoid}
-  img,table,.scroll{break-inside:avoid}
+  img,table,.scroll,.nn-tableau{break-inside:avoid}
+  .colonnes{display:none!important}
+  .nn-tableau .nn-zone :is(td,th)[hidden]{display:table-cell}
+  .nn-tableau .nn-zone{overflow:visible}
+  .nn-tableau .nn-zone table{font-size:9pt}
+  .nn-tableau .nn-zone :is(td,th){padding:5pt}
   .scroll,.input pre{overflow:visible;max-height:none}
   table,.input pre{font-size:9pt}
 }

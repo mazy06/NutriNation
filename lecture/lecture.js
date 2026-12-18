@@ -12,6 +12,77 @@
   const top = () => bar.offsetHeight + 14;
   let previous = null;
 
+  // Sur téléphone, garder le libellé et montrer des colonnes entières.
+  // Sans JavaScript, la zone reste accessible par défilement horizontal.
+  function preparerTableau(zone) {
+    const table = zone.querySelector("table");
+    const rows = [...table.rows];
+    const cols = [...rows[0].cells];
+    const controls = byId("navigation-colonnes").content.firstElementChild.cloneNode(true);
+    const [prev, next] = controls.querySelectorAll("button");
+    const status = controls.querySelector("span");
+    zone.before(controls);
+    let groups = [], index = 0, width = 0;
+
+    function afficher(groupe) {
+      if (!groups[groupe]) return;
+      index = groupe;
+      const [start, end] = groups[index];
+      for (const row of rows) {
+        for (const cell of row.cells) {
+          const i = cell.cellIndex;
+          cell.hidden = i > 0 && (i < start || i > end);
+        }
+      }
+      prev.disabled = index === 0;
+      next.disabled = index === groups.length - 1;
+      const interval = start === end ? String(start) : start + " à " + end;
+      status.textContent = (start === end ? "Colonne " : "Colonnes ") + interval + " sur " + (cols.length - 1);
+      zone.tabIndex = zone.scrollWidth > zone.clientWidth + 1 ? 0 : -1;
+    }
+
+    function ajuster(force = false) {
+      if (width === zone.clientWidth && !force) return;
+      width = zone.clientWidth;
+      const current = groups[index]?.[0] || 1;
+      for (const cell of table.querySelectorAll("[hidden]")) cell.hidden = false;
+      groups = [];
+      controls.hidden = true;
+      zone.tabIndex = -1;
+      if (zone.scrollWidth <= width + 1) return;
+      const sizes = cols.map(col => col.getBoundingClientRect().width);
+      let start = 1, total = sizes[0];
+      for (let i = 1; i < sizes.length; i++) {
+        if (total + sizes[i] > width && i > start) {
+          groups.push([start, i-1]);
+          start = i;
+          total = sizes[0];
+        }
+        total += sizes[i];
+      }
+      groups.push([start, cols.length-1]);
+      controls.hidden = groups.length < 2;
+      afficher(groups.findIndex(([a,b]) => a <= current && current <= b));
+    }
+
+    prev.onclick = () => afficher(index - 1);
+    next.onclick = () => afficher(index + 1);
+    let touch;
+    zone.addEventListener("touchstart", e => {
+      touch = e.touches.length === 1 ? e.touches[0] : null;
+    }, {passive:true});
+    zone.addEventListener("touchend", e => {
+      if (!touch || e.touches.length || zone.scrollWidth > zone.clientWidth + 1) return;
+      const dx = touch.clientX - e.changedTouches[0].clientX;
+      const dy = touch.clientY - e.changedTouches[0].clientY;
+      if (Math.abs(dx) > Math.max(50, Math.abs(dy)*2)) afficher(index + Math.sign(dx));
+    }, {passive:true});
+    ajuster();
+    window.addEventListener("resize", () => ajuster());
+    document.fonts.ready.then(() => ajuster(true));
+  }
+  document.querySelectorAll(".nn-tableau:not(.nn-guide) .nn-zone").forEach(preparerTableau);
+
   function setMode(notebook) {
     root.classList.toggle("notebook", notebook);
     byId("lecture").setAttribute("aria-pressed", String(!notebook));

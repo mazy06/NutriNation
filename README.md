@@ -84,6 +84,8 @@ Le nettoyage conserve les zéros déclarés, les codes-barres avec zéros initia
 
 Les 26 figures reprennent le fond ivoire, le bleu encre et le bordeaux des pages de lecture. La première cellule Python de chaque notebook contient la palette et les réglages typographiques. Pour les notes nutritionnelles, les lettres A à E correspondent à l’export et les hachures indiquent les données manquantes. La palette est propre à l’étude.
 
+Les 46 tableaux de résultats et les 5 repères méthodologiques suivent cette même charte. Les en-têtes indiquent la nature de l’étude et son année. Les valeurs sont alignées à droite, avec une virgule décimale et une espace fine pour les milliers. Un tiret long indique une valeur indisponible. Les arrondis concernent uniquement l’affichage. Les repères ont leur propre numérotation afin de préserver les renvois aux tableaux.
+
 ### Application
 
 - [Catalogue](nutrination/catalog.py) lit le TSV en séquence, crée l’index SQLite et exécute les recherches avec paramètres.
@@ -122,6 +124,7 @@ L’étude 2026 ajoute un contrôle des valeurs secondaires aux alertes utilisé
 Chaque page réunit deux vues. **Lecture** affiche les explications, les graphiques et les tableaux. **Notebook** révèle aussi les cellules Python dans leur ordre d’exécution, y compris les fonctions de préparation. Le sélecteur reste accessible pendant le défilement. Le choix de vue suit les liens entre les cinq études.
 
 - **Agrandir** ouvre une figure dans les deux vues. Sur téléphone, faire glisser le graphique pour lire les détails ou choisir **Ajuster** pour le voir en entier. **Fermer** ou la touche Échap ramène à l’étude.
+- Sur petit écran, les flèches d’un tableau large permettent de parcourir les colonnes en gardant les intitulés de ligne. On peut aussi balayer le tableau horizontalement. L’impression restitue toutes les colonnes.
 - **Voir le code** sous un résultat affiche sa cellule. Revenir immédiatement à **Lecture** ramène à la position précédente.
 - **Aller à une cellule** permet de rejoindre une entrée numérotée. Le chevron la replie et **Copier** récupère son texte sans les numéros de ligne.
 - **Télécharger .ipynb** enregistre le notebook correspondant avec ses résultats. Ouvrir ce fichier dans Jupyter pour modifier ou réexécuter le Python. Les pages HTML sont consultables hors ligne.

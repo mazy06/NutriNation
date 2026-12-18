@@ -19,6 +19,38 @@ class TestLecture(unittest.TestCase):
         cls.sortie = Path(dossier.name)
         generer(cls.sortie)
 
+    def test_tableaux_et_reperes(self):
+        """Les intitulés, valeurs et en-têtes restent accessibles dans les deux vues."""
+        def grille(table):
+            return [[cellule.get_text().strip() for cellule in ligne.select("th, td")]
+                    for ligne in table.select("tr")]
+
+        styles = set()
+        for nom in ETUDES:
+            with self.subTest(etude=nom):
+                nb = nbformat.read(RACINE / f"projet_2_{nom}.ipynb", 4)
+                page = BeautifulSoup((self.sortie / f"{nom}.html").read_text(encoding="utf-8"),
+                                     "html.parser")
+                tables = [BeautifulSoup(o.data["text/html"], "html.parser")
+                          for c in nb.cells for o in c.get("outputs", [])
+                          if "text/html" in o.get("data", {})]
+                self.assertEqual([grille(t.table) for t in tables],
+                                 [grille(t) for t in page.select(".output table")])
+                for i, t in enumerate(tables, 1):
+                    self.assertEqual(t.table["aria-labelledby"], f"tableau-{i}")
+                    style = t.select_one("style.nn-style").get_text()
+                    styles.add(style)
+                    self.assertEqual(page.head.style.get_text().count(style), 1)
+                self.assertEqual(len(page.select(".nn-guide table")),
+                                 sum('class="nn-tableau nn-guide"' in c.source
+                                     for c in nb.cells if c.cell_type == "markdown"))
+                for t in page.select("table"):
+                    self.assertEqual(len(page.find_all(id=t["aria-labelledby"])), 1)
+                    self.assertEqual(t.parent["aria-labelledby"], t["aria-labelledby"])
+                    self.assertEqual(len(t.select("thead th[scope=col]")), len(t.select("thead th")))
+                    self.assertEqual(len(t.select("tbody th[scope=row]")), len(t.select("tbody tr")))
+        self.assertEqual(len(styles), 1)
+
     def test_notebooks_et_sorties(self):
         for nom in ETUDES:
             with self.subTest(etude=nom):

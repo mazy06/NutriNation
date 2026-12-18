@@ -114,15 +114,21 @@ def preparer(soupe, dossier):
                 valeur = re.sub(r"(?<=\d) (?=(?:kcal|kJ|g|kg|ml|mg|Mo|Go)\b|%)", "\xA0", str(fragment))
                 if valeur != fragment:
                     fragment.replace_with(valeur)
+    for zone in soupe.select(".nn-zone"):
+        zone["class"].append("scroll")
+    for guide in soupe.select(".nn-guide"):
+        # La mise en forme locale sert au lecteur Markdown de Jupyter.
+        # Le lecteur HTML peut réutiliser celle des tableaux de résultats.
+        for element in [guide, *guide.select("[style]")]:
+            element.attrs.pop("style", None)
+        colonnes = [col.get_text(strip=True) for col in guide.select("thead th")]
+        for ligne in guide.select("tbody tr"):
+            for cellule, colonne in zip(ligne.select("td"), colonnes[1:], strict=True):
+                cellule["data-colonne"] = colonne
     for table in soupe.select("table"):
-        for ligne in table.select("tbody tr"):
-            premiere = ligne.find(["th","td"])
-            if premiere and premiere.get_text(strip=True) in {"Repas complet","Références retenues"}:
-                ligne["class"] = ["subtotal"]
-        if table.find_parent(class_="jp-RenderedMarkdown"):
-            table["class"] = ["markdown-table"]
-        table.wrap(soupe.new_tag("div", attrs={"class":"scroll", "tabindex":"0", "role":"region",
-                   "aria-label":"Tableau, défilement horizontal possible"}))
+        if not table.find_parent(class_="nn-zone"):
+            table.wrap(soupe.new_tag("div", attrs={"class":"scroll", "tabindex":"0", "role":"region",
+                       "aria-label":"Tableau, défilement horizontal possible"}))
     for i, image in enumerate(soupe.select(".jp-RenderedImage img"), 1):
         texte = image.find_next(lambda t: t.name=="p" and t.get_text(" ", strip=True).startswith("Figure "))
         image["alt"] = texte.get_text(" ", strip=True) if texte else f"Figure {i}"
@@ -189,6 +195,8 @@ def generer(dossier):
         nbformat.validate(livre)
         rendu, _ = exporteur.from_notebook_node(livre)
         soupe = BeautifulSoup(rendu, "html.parser")
+        # Chaque sortie reste autonome dans Jupyter. Une copie du style suffit pour la page.
+        styles = list(dict.fromkeys(el.extract().get_text() for el in soupe.select("style.nn-style")))
         preparer(soupe, dossier)
         entete_etude(soupe, nom)
         article, choix = contenu(livre, soupe)
@@ -196,7 +204,7 @@ def generer(dossier):
         for autre, libelle in ETUDES.items():
             actif = ' aria-current="page"' if autre == nom else ""
             liens.append(f'<a href="{autre}.html" data-study{actif}>{libelle}</a>')
-        page = modele.substitute(titre=titre, style=style, script=script, signature=signature,
+        page = modele.substitute(titre=titre, style="\n".join([*styles, style]), script=script, signature=signature,
                                  nav="".join(liens), article=article, choix="".join(choix),
                                  nombre=len(choix), nom=fichier.name,
                                  notebook=base64.b64encode(original).decode("ascii"))
