@@ -118,9 +118,33 @@
     }, 1900);
   }
 
+  // Réutiliser la figure du notebook sans ajouter une deuxième copie au fichier HTML.
+  const viewer = byId("visionneuse");
+  const detail = viewer.querySelector(".detail");
+  function showFigure(image) {
+    const copy = image.cloneNode();
+    copy.removeAttribute("id");
+    detail.replaceChildren(copy);
+    detail.classList.remove("fit");
+    byId("titre-figure").textContent = "Figure " + image.id.split("-")[1];
+    byId("ajuster").textContent = "Ajuster";
+    viewer.showModal();
+    detail.scrollTo(0, 0);
+    byId("ajuster").hidden = detail.scrollWidth <= detail.clientWidth && detail.scrollHeight <= detail.clientHeight;
+  }
+  byId("ajuster").onclick = event => {
+    event.currentTarget.textContent = detail.classList.toggle("fit") ? "Agrandir" : "Ajuster";
+    detail.scrollTo(0, 0);
+  };
+  byId("fermer").onclick = () => viewer.close();
+  viewer.onclose = () => detail.replaceChildren();
+  viewer.onclick = event => { if (event.target === viewer) viewer.close(); };
+
   byId("etude").addEventListener("click", event => {
+    if (event.target.matches(".output img")) return showFigure(event.target);
     const button = event.target.closest("button");
     if (!button) return;
+    if (button.matches(".zoom")) showFigure(button.previousElementSibling);
     if (button.matches(".show-code")) switchView(true, byId("code-" + button.dataset.target));
     if (button.matches(".fold")) expand(button.closest(".input"), button.getAttribute("aria-expanded") !== "true");
     if (button.matches(".copy")) copy(button);

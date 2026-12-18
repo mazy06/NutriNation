@@ -37,6 +37,12 @@ class TestLecture(unittest.TestCase):
                 self.assertEqual([base64.b64decode(el["src"].split(",", 1)[1])
                                   for el in page.select(".output img")],
                                  [base64.b64decode(png) for png in images])
+                figures = page.select(".output img + button.zoom")
+                self.assertEqual(len(figures), len(images))
+                for i, bouton in enumerate(figures, 1):
+                    self.assertEqual(bouton.find_previous_sibling()["id"], f"figure-{i}")
+                    self.assertEqual(bouton["aria-label"], f"Agrandir la figure {i}")
+                    self.assertEqual(bouton["aria-controls"], "visionneuse")
                 self.assertEqual(len(page.select(".output table")),
                                  sum("text/html" in o.get("data", {}) for c in cellules for o in c.outputs))
                 self.assertEqual(len(page.select(".prose")), len(nb.cells)-len(cellules))

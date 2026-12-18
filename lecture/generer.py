@@ -132,6 +132,14 @@ def preparer(soupe, dossier):
         entete = base64.b64decode(image["src"].split(",",1)[1][:32])
         image["width"] = int.from_bytes(entete[16:20], "big")
         image["height"] = int.from_bytes(entete[20:24], "big")
+        image["id"] = f"figure-{i}"
+        bouton = soupe.new_tag("button", attrs={
+            "type": "button", "class": "zoom", "aria-haspopup": "dialog",
+            "aria-label": f"Agrandir la figure {i}", "aria-controls": "visionneuse",
+        })
+        bouton.append(BeautifulSoup(icone("zoom"), "html.parser"))
+        bouton.append("Agrandir")
+        image.insert_after(bouton)
 
 
 def contenu(livre, soupe):

@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-$signature'; style-src 'unsafe-inline'; img-src data: 'self'; base-uri 'none'; form-action 'none'">
 <title>NutriNation · $titre</title>
 <style>$style</style>
-<noscript><style>.switch,.show-code{display:none}.input,.out-label{display:block}.cell-tools button{pointer-events:none}.copy{visibility:hidden}</style></noscript>
+<noscript><style>.switch,.show-code,.zoom{display:none}.input,.out-label{display:block}.cell-tools button{pointer-events:none}.copy{visibility:hidden}</style></noscript>
 </head>
 <body id="debut">
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -16,6 +16,7 @@
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+<symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
 </svg>
 <header><div class="masthead"><span class="brand">Nutri<em>Nation</em></span><span class="series">Études nutritionnelles</span></div><nav aria-label="Études NutriNation">$nav</nav></header>
 <div class="tools" role="region" aria-label="Affichage de l’étude">
@@ -34,6 +35,14 @@
 </div>
 <div class="sr" role="status" id="etat" aria-live="polite"></div>
 <main id="etude">$article</main>
+<dialog id="visionneuse" aria-labelledby="titre-figure">
+  <div class="zoom-tools">
+    <span id="titre-figure"></span>
+    <button type="button" id="ajuster">Ajuster</button>
+    <button type="button" id="fermer" autofocus>Fermer</button>
+  </div>
+  <div class="detail" tabindex="0" role="region" aria-label="Graphique agrandi, défilement possible"></div>
+</dialog>
 <footer><span>Open Food Facts · Étude NutriNation</span><a href="#debut">Retour au début</a></footer>
 <script>$script</script>
 </body>

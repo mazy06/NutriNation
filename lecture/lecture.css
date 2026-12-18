@@ -82,8 +82,24 @@ tbody .subtotal td{font-weight:650;border-top:1px solid var(--ink)}
 .prose>p:has(strong:first-child){text-wrap:pretty}
 footer{font-size:.86rem;margin:36px 0 0;border-top:1px solid var(--line);border-bottom:none}
 .input,.out-label{display:none}
-.show-code{margin:-9px 0 0 auto;display:flex;color:var(--blue);font-size:.8rem;font-weight:570;min-height:34px;padding:3px}
-.show-code .icon,.copy .icon{width:16px;height:16px}
+.show-code,.zoom{margin:-9px 0 0 auto;display:flex;color:var(--blue);font-size:.8rem;font-weight:570;min-height:34px;padding:3px}
+.show-code .icon,.copy .icon,.zoom .icon{width:16px;height:16px}
+.output img{cursor:zoom-in;scroll-margin-top:var(--bar-offset)}
+.zoom{margin-inline:0 auto}
+.zoom:hover,.zoom-tools button:hover{text-decoration:underline;text-underline-offset:3px}
+:root:not(.notebook) .output:has(> .zoom + .show-code){display:grid;grid-template-columns:minmax(0,1fr) auto}
+.output>:not(button){grid-column:1/-1}
+html:has(#visionneuse[open]){overflow:hidden}
+#visionneuse{width:min(97vw,1500px);max-width:100%;max-height:96dvh;padding:0;border:0;color:var(--ink);background:var(--paper)}
+#visionneuse::backdrop{background:rgb(21 28 40 / 72%)}
+.zoom-tools{display:flex;align-items:center;gap:14px;padding:0 16px;height:52px;border-bottom:1px solid var(--line);font-size:.9rem}
+.zoom-tools span{margin-right:auto;font-weight:650;color:var(--accent)}
+.zoom-tools button{min-height:42px;font-weight:550;color:var(--blue)}
+.zoom-tools [hidden]{display:none}
+.detail{overflow:auto;max-height:calc(96dvh - 52px);overscroll-behavior:contain}
+.detail:focus-visible{outline-offset:-3px}
+.detail img{margin:0 auto;min-width:1000px}
+.detail.fit img{min-width:0;max-height:calc(96dvh - 52px);object-fit:contain}
 .notebook .jump{display:flex}
 .notebook .show-code{display:none}
 .notebook .input,.notebook .out-label{display:block}
@@ -146,7 +162,7 @@ footer{font-size:.86rem;margin:36px 0 0;border-top:1px solid var(--line);border-
   blockquote p{font-size:1.12rem}
   td,th{padding:9px 8px}
   table{font-size:.84rem}
-  .show-code{min-height:40px}
+  .show-code,.zoom{min-height:40px}
 }
 @media(max-width:380px){
   h1{font-size:1.95rem}
@@ -157,7 +173,7 @@ footer{font-size:.86rem;margin:36px 0 0;border-top:1px solid var(--line);border-
 @media print{
   :root{font-size:11pt}
   body,main{width:100%}
-  header,footer,.tools,#plan,.show-code,.copy{display:none!important}
+  header,footer,.tools,#plan,.show-code,.copy,.zoom,#visionneuse{display:none!important}
   h1,h2,h3,.cell-tools,.out-label{break-after:avoid}
   img,table,.scroll{break-inside:avoid}
   .scroll,.input pre{overflow:visible;max-height:none}

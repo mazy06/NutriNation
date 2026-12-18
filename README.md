@@ -82,6 +82,8 @@ Le nettoyage conserve les zéros déclarés, les codes-barres avec zéros initia
 - [Analyse 2026](projet_2_analyse_2026.ipynb) décrit 319 379 références à masse comparable. Elle compare huit familles, explore les mentions d’arachide dans les légumineuses, mesure les écarts entre 129 marques appariées et recalcule un déjeuner avec deux références de lentilles.
 - [Comparaison 2017–2026](projet_2_comparaison.ipynb) applique les règles de sélection à 2026, mesure les écarts entre catalogues, puis examine les codes communs et un sous-ensemble de 14 339 paires avec contrôles renforcés. Il recalcule enfin le même petit déjeuner.
 
+Les 26 figures reprennent le fond ivoire, le bleu encre et le bordeaux des pages de lecture. La première cellule Python de chaque notebook contient la palette et les réglages typographiques. Pour les notes nutritionnelles, les lettres A à E correspondent à l’export et les hachures indiquent les données manquantes. La palette est propre à l’étude.
+
 ### Application
 
 - [Catalogue](nutrination/catalog.py) lit le TSV en séquence, crée l’index SQLite et exécute les recherches avec paramètres.
@@ -119,6 +121,7 @@ L’étude 2026 ajoute un contrôle des valeurs secondaires aux alertes utilisé
 
 Chaque page réunit deux vues. **Lecture** affiche les explications, les graphiques et les tableaux. **Notebook** révèle aussi les cellules Python dans leur ordre d’exécution, y compris les fonctions de préparation. Le sélecteur reste accessible pendant le défilement. Le choix de vue suit les liens entre les cinq études.
 
+- **Agrandir** ouvre une figure dans les deux vues. Sur téléphone, faire glisser le graphique pour lire les détails ou choisir **Ajuster** pour le voir en entier. **Fermer** ou la touche Échap ramène à l’étude.
 - **Voir le code** sous un résultat affiche sa cellule. Revenir immédiatement à **Lecture** ramène à la position précédente.
 - **Aller à une cellule** permet de rejoindre une entrée numérotée. Le chevron la replie et **Copier** récupère son texte sans les numéros de ligne.
 - **Télécharger .ipynb** enregistre le notebook correspondant avec ses résultats. Ouvrir ce fichier dans Jupyter pour modifier ou réexécuter le Python. Les pages HTML sont consultables hors ligne.
