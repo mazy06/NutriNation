@@ -16,6 +16,17 @@ Chercher une recette par nom, ingrédient ou pays, régler les portions par repa
 
 Le planning et le journal utilisent les mêmes repas, enregistrés dans le navigateur. Les apports du journal incluent donc les repas planifiés. **Voir les courses** ouvre la liste calculée pour la semaine affichée. La première fois, renseigner la ville ou le code postal pour le choix des magasins. Les aliments saisis séparément dans le journal restent en place et seuls les ingrédients des recettes entrent dans la liste.
 
+### Générer une semaine selon ses objectifs
+
+1. Dans **Planning**, choisir la semaine puis **Générer la semaine**. Renseigner les kcal par jour et, au choix, les protéines, glucides et lipides en grammes. Une case vide laisse la macro libre. Un zéro compte comme une cible.
+2. Cocher les repas à prévoir. Par défaut, les repas déjà remplis restent intacts. **Remplacer les recettes déjà prévues** autorise le remplacement dans les créneaux cochés uniquement. Les aliments saisis séparément sont conservés dans le calcul.
+3. Sélectionner **Voir la proposition**. Consulter chaque journée ou la moyenne sur sept jours, qui inclut les jours vides. Les valeurs en bordeaux s’écartent de plus de 5 % de la cible. **Remplacer** change un plat et ajuste seulement sa portion. **Annuler** restaure le choix précédent. **Autre proposition** recalcule la sélection.
+4. Enregistrer pour mettre à jour le journal et les courses. Fermer l’aperçu sans valider laisse la semaine intacte. La rubrique **Mes apports** compare ensuite le journal aux objectifs enregistrés. Pour modifier un repas, ouvrir le plat dans le planning puis choisir **Autre suggestion** ou **Changer de recette**.
+
+Les objectifs sont enregistrés dans le navigateur pour chaque semaine. Ils préremplissent aussi la prochaine saisie. Le calcul se fait sur l’appareil, à partir des apports estimés par portion des 123 recettes. Les fiches de petit déjeuner et de collation sont peu nombreuses, donc le générateur propose aussi des recettes salées pour ces repas.
+
+Le moteur déduit d’abord les apports conservés du budget de la journée. Il recherche des combinaisons différentes, privilégie les recettes encore inutilisées et ajuste les portions par pas de 0,05. Il compare ensuite des échanges entre jours pour réduire les écarts. La priorité va aux calories quand les cibles sont incompatibles. Les portions sont bornées et les objectifs peuvent rester hors d’atteinte. Si les calories restantes ne permettent pas les portions minimales, la journée est laissée intacte.
+
 ### Sur téléphone
 
 La fiche se lit par rubrique avec **Ingrédients**, **Préparation** et **Courses**. Le nombre de portions reste commun aux trois vues. Dans le catalogue, toucher le nom d’un produit pour ouvrir le détail des apports et des enseignes. Dans la liste de courses, toucher le produit pour consulter la référence et le calcul des quantités, ou cocher le cercle pour le retirer des achats. Le nom du magasin déplie sa liste et l’icône de partage envoie seulement cette partie.

@@ -101,19 +101,25 @@ export function setupWeek({getDate,readDay,writeDays,load,save,esc,icon,recipes,
   const plans=new Map(),storeStates=new Map();
 
   let mode="courses",lastJournalDay,initialIndex;
-  const planner=createPlanner({dialog,esc,icon,readDay,showCourses(){
-    view("courses");
-    find('[data-week-view="courses"]').focus();
-  },saveChanges(changes){
-    const reset=new Set(changes.flatMap(c=>c.reset));
-    const excluded=Array.isArray(state.excluded)?state.excluded:[];
-    const next={...state,excluded:excluded.filter(k=>!reset.has(k))};
-    if(!writeDays(changes,storageKey,next.excluded.length!==excluded.length?next:null))return false;
-    state=next;
-    showEditor();
-    manager.open=!matchMedia("(max-width:710px)").matches && rows.length<4;
-    return true;
-  }});
+  const planner=createPlanner({dialog,esc,icon,readDay,
+    objectives:()=>state?.objectives,defaults:()=>load("planning.objectifs",{}),
+    showCourses(){
+      view("courses");
+      find('[data-week-view="courses"]').focus();
+    },saveChanges(changes,profile){
+      const reset=new Set(changes.flatMap(c=>c.reset));
+      const excluded=Array.isArray(state.excluded)?state.excluded:[];
+      const next={...state,excluded:excluded.filter(k=>!reset.has(k))};
+      if(profile)next.objectives=profile;
+      const saveState=profile||next.excluded.length!==excluded.length;
+      if(!writeDays(changes,storageKey,saveState?next:null))return false;
+      if(profile)save("planning.objectifs",profile);
+      state=next;
+      showEditor();
+      manager.open=!matchMedia("(max-width:710px)").matches && rows.length<4;
+      return true;
+    }
+  });
   function view(next){
     mode=planner?next:"courses";
     dialog.dataset.mode=mode;
@@ -227,7 +233,7 @@ export function setupWeek({getDate,readDay,writeDays,load,save,esc,icon,recipes,
     find("#week-next").disabled=dateKey(days[6])>="2100-12-31";
     storageKey="courses."+dateKey(days[0]);
     const old=load(storageKey,{});
-    state={extra:{...old.extra},excluded:old.excluded,home:Array.isArray(old.home)?old.home:[]};
+    state={objectives:old.objectives,extra:{...old.extra},excluded:old.excluded,home:Array.isArray(old.home)?old.home:[]};
     picker.value="";
     showEditor();
     manager.open=(!matchMedia("(max-width:710px)").matches && rows.length<4)||!rows.some(r=>r.included);

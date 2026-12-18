@@ -157,3 +157,94 @@
   .choice-actions,.plan-summary { padding-block:7px }
   .plan-slot { min-height:60px; padding-block:7px }
 }
+
+/* Objectifs et proposition de menus */
+.plan-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:11px var(--pad) 4px }
+.plan-tools button { font-size:.87rem; min-height:40px }
+#week-dialog.picking .plan-tools { display:none }
+#week-dialog.generating { width:min(660px,96vw) }
+.menu-editor,#goals-form { display:flex; min-height:0; flex-direction:column }
+.menu-editor .choice-head { flex:none }
+#goals-form fieldset { border:0; min-width:0; margin:0; padding:0 }
+#goals-form fieldset+fieldset,.goal-existing { margin-top:23px }
+#goals-form legend,.menu-heading h4 { padding:0; color:var(--navy); font:600 1.24rem/1.2 var(--serif) }
+.menu-heading h4 { margin:0 }
+.menu-heading h4::first-letter,.menu-day-row::first-letter { text-transform:uppercase }
+#goals-form p:not(.choice-error),.menu-note,.menu-stats p,.plan-comparison p { line-height:1.45; color:var(--secondary); font-size:.83rem; margin:7px 0 0 }
+#goals-form p.goal-hint { color:var(--wine) }
+.goal-fields,.goal-slots,.menu-values { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:11px; margin-top:15px }
+#goals-form label { font-size:.86rem; font-weight:550; color:var(--navy) }
+.goal-fields label > span { display:block; position:relative; margin-top:6px }
+.goal-fields input { width:100%; min-height:46px; padding:6px 26px 6px 11px; font-size:1rem; font-weight:500; color:var(--ink) }
+.goal-fields [name=kcal] { padding-right:42px }
+.goal-fields label span span { position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; font-size:.81rem; font-weight:400; color:var(--secondary) }
+.goal-slots { margin-top:8px; gap:0 6px }
+.goal-slots label,.goal-existing label { display:flex; gap:8px; align-items:center; min-height:41px; cursor:pointer }
+#goals-form [type=checkbox] { width:18px; height:18px; margin:0; flex:none; accent-color:var(--navy); cursor:pointer }
+.goal-existing { padding-top:11px; border-top:1px solid var(--thin) }
+#goals-form .goal-existing p { margin-top:1px }
+.menu-preview { padding-block:12px 10px }
+.menu-preview .plan-days { display:grid; margin-bottom:12px }
+.menu-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:5px }
+.menu-heading button { min-height:36px; font-size:.82rem }
+.menu-values { margin:0; background:var(--soft); border-radius:8px; padding:12px 0; gap:0; color:var(--navy); font-variant-numeric:tabular-nums }
+.menu-values > div { text-align:center; min-width:0 }
+.menu-values > div+div { border-left:1px solid #c9d4df }
+.menu-values dt { font-weight:450; font-size:.8rem; color:var(--secondary) }
+.menu-values dd { margin:3px 0 0; font-size:1.08rem; line-height:1.3; font-weight:650; overflow-wrap:anywhere }
+.menu-values dd span { font-size:.8em; font-weight:500 }
+.menu-values .off-target dd { color:var(--wine) }
+#planner .menu-values small { margin-top:1px; font-size:.76rem }
+.menu-stats p { font-size:.78rem; margin-bottom:6px }
+.menu-dish { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px; padding:12px 0; font-size:.91rem; font-weight:550; line-height:1.38; overflow-wrap:anywhere }
+.menu-dish+.menu-dish,.menu-day-row+.menu-day-row { border-top:1px solid var(--thin) }
+.menu-dish h5 { margin:0 0 5px; font-size:.8rem; color:var(--secondary); font-weight:500 }
+.menu-pick { display:flex; align-items:center; gap:11px }
+.menu-pick img { width:48px; height:47px; object-fit:cover; background:var(--soft); border-radius:5px; flex:none }
+.menu-kept+.menu-kept,.menu-pick+.menu-kept { margin-top:9px }
+.swap-actions { display:grid; margin-top:15px }
+.swap-actions button { min-height:37px; font-size:.83rem; justify-content:end }
+.swap-actions button+button { color:var(--secondary); font-size:.8rem }
+.menu-day-row { width:100%; min-height:47px; font-size:.88rem }
+.menu-day-row span { margin-left:auto; color:var(--secondary) }
+.menu-day-row .icon { width:15px }
+.menu-day-row:hover { background:var(--soft) }
+.plan-comparison p { margin:20px 0 7px }
+.chosen-recipe [data-suggest] { display:flex; min-height:36px; font-size:.82rem; padding:6px 10px; margin-top:3px }
+@media screen and (max-width:620px) {
+  #week-dialog.generating { width:100vw }
+  .menu-editor,#goals-form { flex:1 }
+  .plan-tools { padding-block:6px 0 }
+  .plan-tools button { font-size:.81rem; gap:6px }
+  .plan-tools .outline { padding:6px 10px }
+  .goal-fields,.goal-slots { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .goal-fields { gap:14px }
+  .goal-slots { gap:0 10px }
+  #goals-form fieldset+fieldset,.goal-existing { margin-top:20px }
+  .menu-heading h4 { font-size:1.1rem }
+  .menu-heading button { font-size:.77rem }
+  .menu-preview .plan-days { margin-bottom:5px }
+  .menu-values { padding-block:10px }
+  .menu-values dt,#planner .menu-values small { font-size:.73rem }
+  .menu-values dd { font-size:.96rem }
+  .menu-values dd span { font-size:.74rem }
+  .menu-stats p { font-size:.75rem }
+  .menu-dish { font-size:.88rem; gap:8px }
+  .menu-pick { gap:8px }
+  .menu-pick img { width:43px; height:45px }
+  .swap-actions button { font-size:.79rem; min-height:40px }
+  .menu-editor .choice-actions { gap:8px }
+  .menu-editor .choice-actions button { font-size:.83rem }
+  .menu-editor .choice-actions .primary { padding-inline:12px }
+}
+@media screen and (max-width:365px) {
+  #menu-report .icon { display:none }
+  .plan-tools button,.menu-editor .choice-actions button { font-size:.78rem }
+  .menu-editor .choice-actions .primary { padding-inline:9px }
+  .menu-values dt,#planner .menu-values small { font-size:.69rem }
+  .menu-values dd { font-size:.88rem }
+  .menu-heading h4 { font-size:1rem }
+  .menu-heading button { font-size:.73rem }
+  .menu-pick img { width:36px; height:40px }
+  #goals-form label { font-size:.81rem }
+}
