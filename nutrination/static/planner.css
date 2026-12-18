@@ -179,7 +179,8 @@
 .goal-fields [name=kcal] { padding-right:42px }
 .goal-fields label span span { position:absolute; right:10px; top:50%; transform:translateY(-50%); pointer-events:none; font-size:.81rem; font-weight:400; color:var(--secondary) }
 .goal-slots { margin-top:8px; gap:0 6px }
-.goal-slots label,.goal-existing label { display:flex; gap:8px; align-items:center; min-height:41px; cursor:pointer }
+.goal-quick { margin-top:8px; padding-top:10px; border-top:1px solid var(--thin) }
+.goal-slots label,.goal-existing label,.goal-quick { display:flex; gap:8px; align-items:center; min-height:41px; cursor:pointer }
 #goals-form [type=checkbox] { width:18px; height:18px; margin:0; flex:none; accent-color:var(--navy); cursor:pointer }
 .goal-existing { padding-top:11px; border-top:1px solid var(--thin) }
 #goals-form .goal-existing p { margin-top:1px }

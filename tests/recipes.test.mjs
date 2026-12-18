@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync, readdirSync} from "node:fs";
-import {prepareRecipe, quantity, filterRecipes} from "../nutrination/static/recipes.js";
+import {prepareRecipe, quantity, filterRecipes, minutes} from "../nutrination/static/recipes.js";
 import {addFood, addRecipe, isFood, isMealItem, isRecipe, totals} from "../nutrination/static/meals.js";
 
 const assets = new URL("../nutrination/static/", import.meta.url);
@@ -10,15 +10,21 @@ const rows = JSON.parse(readFileSync(new URL("recettes.json", assets))).map(prep
 const chicken = rows.find(row=>row.id === "gong-bao-chicken");
 const search = (query="", filters={}, order="selection") => filterRecipes(rows, query, filters, order);
 
-test("123 fiches complètes, apportées par la sélection UniTools", () => {
-  assert.equal(rows.length, 123);
+test("260 fiches complètes avec leurs apports par portion", () => {
+  assert.equal(rows.length, 260);
+  const world = search("",{collection:"unitools"});
+  assert.equal(world.length,123);
   assert.equal(new Set(rows.map(r=>r.id)).size, rows.length);
-  assert.equal(new Set(rows.map(r=>r.country)).size, 92);
+  assert.equal(new Set(world.map(r=>r.country)).size, 92);
   for (const r of rows) {
     assert.match(r.id, /^[a-z0-9-]+$/);
     assert.ok(r.name && r.category && r.family && r.countryName, r.id);
     assert.ok(r.servings > 0 && r.prep >= 0 && r.cook >= 0, r.id);
-    assert.ok(r.protein >= 30 && r.kcal >= 400 && r.kcal <= 650, r.id);
+    if (r.source==="forkue") {
+      assert.equal(r.url,"https://forkue.com/recipe/"+r.id+"/");
+      assert.ok(minutes(r)>0 && minutes(r)<=30,r.id);
+      assert.ok(r.kcal>0 && [r.protein,r.carbs,r.fat].every(v=>Number.isFinite(v) && v>=0),r.id);
+    } else assert.ok(r.protein >= 30 && r.kcal >= 400 && r.kcal <= 650, r.id);
     assert.ok(r.steps.length >= 3 && r.steps.every(s=>s.trim().length > 0), r.id);
     assert.ok(r.ingredients.length && r.credit.author && r.credit.license, r.id);
     assert.equal(new URL(r.credit.url).protocol, "https:");
@@ -48,15 +54,15 @@ test("une photo WebP distincte par recette, sans fichier orphelin", () => {
 test("recherche sur plusieurs mots, accents, pays, famille et filtres cumulés", () => {
   assert.equal(search("chine poulet cacahuetes")[0].id,chicken.id);
   assert.equal(search("bœuf").length,search("boeuf").length);
-  assert.equal(search("",{time:"45"}).length,14);
-  assert.equal(search("",{family:"Poisson et fruits de mer"}).length,31);
+  assert.equal(search("",{time:"45"}).length,151);
+  assert.equal(search("",{collection:"unitools",family:"Poisson et fruits de mer"}).length,31);
   assert.equal(search("",{min:"650",max:"420"}).length,0);
   const filters = {category:"Plat",family:"Volaille",time:45,protein:38,min:470,max:470};
   assert.ok(search("poulet",filters).includes(chicken));
   assert.ok(!search("poulet",{...filters,protein:39}).includes(chicken));
   assert.ok(!search("poulet",{...filters,time:34}).includes(chicken));
   const order = rows.map(r=>r.id);
-  for (const [sort,key] of [["kcal",r=>r.kcal],["time",r=>r.prep+r.cook],["protein",r=>-r.protein]]) {
+  for (const [sort,key] of [["kcal",r=>r.kcal],["time",minutes],["protein",r=>-r.protein]]) {
     const values=search("",{},sort).map(key);
     assert.deepEqual(values,values.slice().sort((a,b)=>a-b));
   }
@@ -102,4 +108,21 @@ test("quantités invalides et débordements refusés sans modifier le repas", ()
   assert.equal(addRecipe(meal,chicken,1),false);
   assert.equal(meal[0].amount,9999.99);
   assert.ok(!isMealItem({...meal[0],unit:"g"}));
+});
+
+test("les recettes faciles se filtrent par durée totale et quantité de protéines", () => {
+  const quick={collection:"forkue"};
+  const easy=search("",quick);
+  assert.equal(easy.length,137);
+  assert.equal(easy.flatMap(r=>r.ingredients).length,1170);
+  assert.equal(search("",{...quick,proteinMax:"14.99"}).length,36);
+  assert.equal(search("",{...quick,protein:"15",proteinMax:"29.99"}).length,50);
+  assert.equal(search("",{...quick,protein:"30"}).length,51);
+  const rest=easy.filter(r=>r.rest);
+  assert.equal(rest.length,4);
+  for (const r of rest) {
+    assert.ok(!search("",{time:r.prep+r.cook}).includes(r));
+    assert.ok(search("",{time:minutes(r)}).includes(r));
+  }
+  assert.equal(search("poulet courgettes",quick)[0].id,"garlic-butter-chicken-and-zucchini");
 });

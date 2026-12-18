@@ -7,7 +7,7 @@ const unitNames = {
   sprig:"brin", pinch:"pincée", clove:"gousse", slice:"tranche", piece:""
 };
 export const duration = n => n < 60 ? n + " min" : Math.floor(n / 60) + " h" + (n % 60 ? " " + String(n % 60).padStart(2,"0") : "");
-const minutes = r => r.prep + r.cook;
+export const minutes = r => r.prep + r.cook + (r.rest || 0);
 
 export function quantity(value, unit, count, base) {
   if (value === null || unit === "toTaste") return "Selon le goût";
@@ -22,19 +22,21 @@ export function quantity(value, unit, count, base) {
 }
 
 export function prepareRecipe(recipe) {
-  const countryName = regions.of(recipe.country);
+  const countryName = recipe.region || regions.of(recipe.country);
   const ingredients = fold(recipe.ingredients.map(([name])=>name).join(" "));
-  const search = fold([recipe.name,recipe.id.replaceAll("-"," "),countryName,recipe.category,ingredients].join(" "));
+  const search = fold([recipe.name,recipe.id.replaceAll("-"," "),countryName,recipe.category,recipe.family,recipe.source==="forkue"?"facile rapide forkue":"unitools",ingredients].join(" "));
   return {...recipe, countryName, search};
 }
 
 export function filterRecipes(rows, query, filters, order) {
   const words = fold(query).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const selected = rows.filter(r => words.every(w=>r.search.includes(w)) &&
+    (!filters.collection || filters.collection === (r.source||"unitools")) &&
     (!filters.category || filters.category === r.category) &&
     (!filters.family || filters.family === r.family) &&
     (!filters.time || minutes(r) <= +filters.time) &&
     (!filters.protein || r.protein >= +filters.protein) &&
+    (!filters.proteinMax || r.protein <= +filters.proteinMax) &&
     (!filters.min || r.kcal >= +filters.min) &&
     (!filters.max || r.kcal <= +filters.max));
   const compare = {
@@ -96,12 +98,13 @@ export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
     const applied = Object.values(values).filter(Boolean).length;
     $("filters-toggle").dataset.applied=applied||"";
     $("filters-label").textContent = applied ? "Filtres (" + applied + ")" : "Filtres";
-    const bad = !filters.checkValidity() || (values.min && values.max && +values.min > +values.max);
+    const bad = !filters.checkValidity() || (values.min && values.max && +values.min > +values.max) ||
+      (values.protein && values.proteinMax && +values.protein > +values.proteinMax);
     const matches = bad ? [] : filterRecipes(data,query.value,values,$("recipe-sort").value);
     $("recipe-count").textContent = matches.length + (matches.length === 1 ? " recette" : " recettes");
     $("recipe-more").hidden = limit >= matches.length;
     if (matches.length === 0) {
-      list.innerHTML = `<div class="no-dish"><p>${bad ? "Vérifiez les seuils et l’ordre des calories." : "Aucune recette ne correspond à ces critères."}</p><button class="text-btn" id="clear-recipes">Effacer la recherche et les filtres</button></div>`;
+      list.innerHTML = `<div class="no-dish"><p>${bad ? "Vérifiez les valeurs minimales et maximales." : "Aucune recette ne correspond à ces critères."}</p><button class="text-btn" id="clear-recipes">Effacer la recherche et les filtres</button></div>`;
     } else if (reset) {
       list.innerHTML = matches.slice(0,limit).map(card).join("");
     } else {
@@ -167,14 +170,17 @@ export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
     $("dish-region").textContent = r.countryName + " · " + r.category;
     $("dish-overview").innerHTML = `<div class="dish-hero">${image(r,false)}<div>
       <h2 id="dish-name">${esc(r.name)}</h2>
-      <p>Préparation · ${duration(r.prep)}<br><span>Cuisson · ${duration(r.cook)}</span></p></div></div>
+      <p>Préparation · ${duration(r.prep)}<br><span>${r.cook?"Cuisson · "+duration(r.cook):"Sans cuisson"}</span>${r.rest?`<br><span>Repos · ${duration(r.rest)}</span>`:""}</p></div></div>
       <dl id="dish-nutrition" aria-live="polite"></dl>
-      <p class="dish-estimate">Apports estimés<span> pour la quantité choisie. Temps hors repos et trempage.</span></p>
+      <p class="dish-estimate">Apports estimés<span> pour la quantité choisie.${r.source==="forkue"?"":" Temps hors repos et trempage."}</span></p>
       ${r.note ? `<p class="dish-caption">${esc(r.note)}</p>` : ""}`;
     $("dish-steps").innerHTML = r.steps.map(step=>`<li>${esc(step)}</li>`).join("");
     const link = (url,name) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`;
-    $("dish-credit").innerHTML = `Recette adaptée de ${link("https://theunitools.com/en/data","UniTools · theunitools.com")} · ${link("https://creativecommons.org/licenses/by-sa/4.0/deed.fr","CC BY-SA 4.0")}.<br>
-      ${link(credit.url,"Photo")} · ${esc(credit.author)} · ${link(credit.licenseUrl,credit.license)}. Format WebP.`;
+    const source=r.source==="forkue"
+      ? `Ingrédients et apports adaptés de ${link(r.url,"Forkue")} · ${link("https://creativecommons.org/licenses/by/4.0/deed.fr","CC BY 4.0")}. Étapes originales de NutriNation.`
+      : `Recette adaptée de ${link("https://theunitools.com/en/data","UniTools · theunitools.com")} · ${link("https://creativecommons.org/licenses/by-sa/4.0/deed.fr","CC BY-SA 4.0")}.`;
+    $("dish-credit").innerHTML = `${source}<br>
+      ${link(credit.url,r.source==="forkue"?"Photo d’illustration":"Photo")} · ${esc(credit.author)} · ${link(credit.licenseUrl,credit.license)}. Format WebP.`;
     servings.value = String(existing?.amount ?? 1).replace(".",",");
     const action=existing?"Modifier la quantité":"Ajouter "+labels[meal()];
     $("dish-add").setAttribute("aria-label",action);

@@ -244,3 +244,147 @@ driedmint|menthe sechee,menthe douce sechee
 hotpaprika paprikahot|paprika forte
 juniper|baie de genievre,genievre
 savory|sarriette,sarriette sechee
+americancheese|fromage fondu pour burger,toastinette,cheddar fondu en tranches
+anchovy|anchois,filets d anchois,filet d anchois a l huile d olive
+apple|pomme,pomme golden,pomme gala
+artichoke|coeurs d artichauts,coeurs d artichaut
+asparagus|asperges vertes,asperges,asperge verte
+bagels|bagel,bagel nature,bagels nature
+bagelseasoning|melange pour bagel
+baguette|baguette,demi baguette,baguette de tradition
+bakingsoda|bicarbonate alimentaire,bicarbonate de soude,bicarbonate de sodium alimentaire
+balsamic|vinaigre balsamique,vinaigre balsamique de modene
+banana|banane,banane bio,banane cavendish
+beetroot|betterave rouge cuite,betterave cuite,betterave rouge
+blackbeans|haricots noirs cuits,haricots noirs en conserve
+blackolives|olives noires,olives noires denoyautees
+blueberries|myrtilles,myrtilles sauvages
+breadcrumbs|chapelure,chapelure fine,chapelure doree
+broccoli|brocoli,brocolis en fleurettes,brocolis,fleurettes de brocoli
+brussels|choux de bruxelles
+burrata|burrata,burrata pugliese
+buttermilk|lait fermente,lait ribot,babeurre
+cajun|epices cajun,melange cajun
+cannedtomato|tomates pelees,tomates entieres pelees,tomates pelees entieres
+catfish|poisson chat,filets de poisson chat
+cheddar|cheddar,cheddar rape,cheddar en tranches,cheddar mature
+cherrytomato|tomates cerises,tomates cerise,tomate cerise grappe
+chocchips|pepites de chocolat,pepites de chocolat noir
+cidervinegar|vinaigre de cidre,vinaigre de cidre de normandie
+citric|acide citrique alimentaire
+cocoa|cacao non sucre,cacao maigre non sucre,cacao en poudre non sucre,cacao pur
+cookedpeas|pois chiches,pois chiches cuits,pois chiches au naturel,pois chiches en conserve
+cookedspaghetti|spaghetti cuits,spaghettis cuits
+cookedturkey|roti de dinde cuit,blanc de dinde cuit
+cookedwhite|haricots blancs,haricots blancs cuits,haricots blancs au naturel,gros haricots blancs cuits,haricots cannellini
+cornedbeef|corned beef
+corntortillas|tortilla de mais,tortillas de mais
+cottage|cottage cheese,cottage cheese nature
+countrybread|pain de campagne,pain de campagne tranche
+couscous|couscous moyen,couscous fin,semoule de couscous,semoule de ble dur moyenne
+cranberry|sauce aux canneberges,sauce cranberry
+creamcheese|fromage frais nature,fromage frais a tartiner,fromage a tartiner nature
+creolemustard|moutarde creole
+croutons|croutons nature,croutons,croutons dores
+crushedtomato|tomates concassees,pulpe de tomates,tomates en des,concasse de tomates,des de tomates
+dijon|moutarde de dijon,moutarde forte de dijon
+emmental|emmental,emmental rape,emmental francais
+englishmuffins|muffin anglais,muffins anglais,muffins anglais nature
+farina|semoule fine de ble dur,semoule fine,semoule de ble fine
+feta|feta,feta grecque,feta aop,feta grecque aop
+fettuccine|fettuccine,fettucine
+figs|figue fraiche,figues
+gnocchi|gnocchi de pommes de terre,gnocchi,gnocchis de pomme de terre
+grainmustard|moutarde a l ancienne,moutarde en grains
+grapes|raisins blancs,raisin blanc,raisin blanc sans pepin
+greekyogurt|yaourt grec,yaourt a la grecque nature,yaourt grec nature,yaourt a la grecque
+gruyere|gruyere,gruyere rape,gruyere suisse
+halloumi|halloumi,halloumi aop
+honey|miel,miel de fleurs,miel liquide,miel toutes fleurs
+hotdogbuns|pain hot dog,pains pour hot dog
+hotsalmon|saumon fume a chaud
+iceberg|salade iceberg,laitue iceberg,iceberg
+icingsugar|sucre glace
+italiansausage|saucisse italienne,saucisse de porc italienne
+italianseasoning|melange italien,herbes italiennes
+kalamata|olives de kalamata,olives kalamata
+lemonjuice|jus de citron,jus de citron jaune,pur jus de citron,jus de citron de sicile
+limejuice|jus de citron vert,pur jus de citron vert
+linguine|linguine,linguini,linguine n 7
+lobster|chair de homard,homard cuit
+macaroni|macaroni,macaronis
+maple|sirop d erable,sirop d erable pur
+marinara|sauce tomate au basilic,sauce tomate basilic,sauce marinara
+mash|puree de pommes de terre,puree de pomme de terre
+mayonnaise|mayonnaise,mayonnaise de dijon,mayonnaise aux oeufs frais
+monterey|monterey jack
+mozzarella|mozzarella,mozzarella rapee,mozzarella di bufala,mozzarella fior di latte
+naan|naan nature,pain naan,naan
+oats|flocons d avoine,petits flocons d avoine,flocons d avoine complets
+orzo|orzo,risoni,langue d oiseau,pates avoine
+padron|piments padron,piments de padron
+panko|chapelure panko,panko,chapelure japonaise panko
+parmesan|parmesan,parmesan rape,parmigiano reggiano,parmigiano reggiano rape
+pastina|etoiles,vermicelles de ble,petites etoiles,stelline
+peach|peche,peche jaune,peche blanche
+peanutoil|huile d arachide
+pecans|noix de pecan,cerneaux de noix de pecan
+penne|penne,penne rigate,penne rigate n 73
+pepperoncini|piment doux au vinaigre
+pepperoni|pepperoni
+pesto|pesto,pesto au basilic,pesto alla genovese,pesto vert
+porkchop|cote de porc,cotes de porc,cote de porc desossee,cote de porc premiere
+portobello|champignon portobello,portobello
+prosciutto|jambon cru,jambon de parme,prosciutto crudo
+provolone|provolone,provolone doux
+pumpkinpuree|puree de potiron,puree de courge
+quinoa|quinoa,quinoa blanc,quinoa blond
+ramen|nouilles instantanees,ramen nature,nouilles ramen
+raspberries|framboise,framboises entieres
+raspberryjam|confiture de framboise,confiture extra de framboises
+redbell|poivron rouge
+redchilli|piment rouge,piment rouge fort
+redvinegar|vinaigre de vin rouge
+relish|relish de cornichons,relish
+ricevinegar|vinaigre de riz
+ricotta|ricotta,ricotta fraiche
+rigatoni|rigatoni
+roastbeef|rosbif cuit,roast beef cuit
+roastchicken|filet de poulet roti,emince de poulet roti,poulet roti,blanc de poulet cuit
+roastedbell|poivrons rouges grilles,poivrons grilles
+rocket|roquette,salade roquette,jeunes pousses de roquette
+romaine|salade romaine,laitue romaine,romaine
+sage|sauge,sauge fraiche
+salami|salami,salami italien
+salsa|sauce salsa,salsa mexicaine,salsa
+sandwichbread|pain de mie,pain de mie nature,pain de mie blanc,pain de mie sans croute
+sandwichroll|pain a sandwich,pain sandwich
+sardinetomato|sardines a la tomate,sardines sauce tomate
+savoy|chou de milan,chou vert frise
+scallops|noix de saint jacques,noix de st jacques
+sesamebuns|pain hamburger sesame,pains burger sesame,pain burger au sesame
+shells|coquilles,conchiglie
+sherryvinegar|vinaigre de xeres
+slicedturkey|blanc de dinde,filet de dinde cuit
+smokedpaprika|paprika fume,pimenton
+snappeas|pois gourmands,pois mange tout
+sourdough|pain au levain,pain de campagne au levain
+spaghetti|spaghetti,spaghettis,spaghetti n 5
+strawberries|fraises,fraises surgelees,fraises entieres
+stuffing|farce cuite
+sundriedtomato|tomates sechees,tomates sechees a l huile,tomates sechees a l huile d olive
+sunflower|graines de tournesol,graines de tournesol decortiquees
+tofu|tofu nature,tofu ferme,tofu
+tortellini|tortellini au fromage,tortellini ricotta epinards,tortellini aux fromages
+turkeygravy|sauce a la dinde
+vanilla|extrait de vanille,extrait naturel de vanille
+veganbread|pain de mie vegan
+veganmayo|mayonnaise vegetale,mayonnaise vegan,vegenaise
+vermouth|vermouth sec
+walnuts|noix,cerneaux de noix
+wheattortillas|tortillas de ble,wraps de ble,tortilla de ble,wraps nature
+whey|whey vanille,whey protein vanille,proteine de lactoserum vanille
+whitevinegar|vinaigre de vin blanc
+wholemilk|lait entier,lait entier uht,lait entier de vache
+yeastflakes|levure nutritionnelle,levure maltee,levure de biere en paillettes
+zucchini|courgette,courgettes,courgette verte

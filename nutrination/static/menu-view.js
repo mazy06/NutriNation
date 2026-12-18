@@ -1,5 +1,5 @@
 import {formatAmount as fmt, meals, nutrients, totals} from "./meals.js";
-import {buildMenu, dailyTotals, menuChanges, menuDay, parseGoals, slots, swapSuggestion} from "./menu-generator.js";
+import {menuBook, buildMenu, dailyTotals, menuChanges, menuDay, parseGoals, slots, swapSuggestion} from "./menu-generator.js";
 
 const fields=Object.keys(nutrients);
 const unit=key=>key==="kcal"?"kcal":"g";
@@ -43,7 +43,7 @@ export function setupGenerator({root,dialog,esc,icon,readDay,saveChanges,objecti
     average=replace=stale=false;
     const stored=objectives()||defaults();
     const selected=slots.filter(k=>Array.isArray(stored?.selected)&&stored.selected.includes(k));
-    profile={goals:parseGoals(stored?.goals)||{},selected:selected.length?selected:slots};
+    profile={goals:parseGoals(stored?.goals)||{},selected:selected.length?selected:slots,quick:stored?.quick===true};
     index=getIndex();
     dialog.classList.add("picking","generating");
     panel.hidden=false;
@@ -71,7 +71,7 @@ export function setupGenerator({root,dialog,esc,icon,readDay,saveChanges,objecti
         </fieldset>
         <fieldset><legend>Repas à prévoir</legend>
           <div class="goal-slots">${slots.map(k=>`<label><input type="checkbox" name="meal" value="${k}" ${profile.selected.includes(k)?"checked":""}>${meals[k][0]}</label>`).join("")}</div>
-          <p>Pour varier les petits déjeuners et les collations, le choix inclut des plats salés en portions adaptées.</p>
+          <label class="goal-quick"><input type="checkbox" name="quick" ${profile.quick?"checked":""}>Recettes faciles en 30 min maximum</label>
         </fieldset>
         ${occupied?`<div class="goal-existing"><label><input type="checkbox" name="replace" ${replace?"checked":""}>Remplacer les recettes déjà prévues</label>
           <p>Par défaut, seuls les repas vides sont complétés. Les aliments saisis séparément sont toujours conservés et comptés.</p></div>`:""}
@@ -96,7 +96,7 @@ export function setupGenerator({root,dialog,esc,icon,readDay,saveChanges,objecti
       const selected=data.getAll("meal");
       if(!goals)return error("Saisissez un nombre de calories supérieur à zéro. Les macros doivent être positives ou nulles, avec deux décimales au maximum.");
       if(!selected.length)return error("Sélectionnez au moins un repas.");
-      profile={goals,selected};
+      profile={goals,selected,quick:data.has("quick")};
       replace=data.has("replace");
       propose();
     };
@@ -108,7 +108,7 @@ export function setupGenerator({root,dialog,esc,icon,readDay,saveChanges,objecti
     target.scrollIntoView({block:"nearest"});
   }
   function propose(){
-    const candidate=buildMenu(getDays(),readDay,getBook(),profile.goals,profile.selected,replace,Math.random,week||[]);
+    const candidate=buildMenu(getDays(),readDay,menuBook(getBook(),profile),profile.goals,profile.selected,replace,Math.random,week||[]);
     if(!candidate.some(d=>Object.keys(d.picks).length)){
       error(candidate.some(d=>d.skipped)?"Les portions minimales dépassent les calories restantes. Vérifiez vos objectifs ou sélectionnez moins de repas.":
         "Ces repas sont déjà remplis. Choisissez d’autres repas ou autorisez le remplacement des recettes.");
@@ -172,7 +172,7 @@ export function setupGenerator({root,dialog,esc,icon,readDay,saveChanges,objecti
     const picks=week[index].picks;
     if(undo)picks[meal]=prior.pop();
     else {
-      const next=swapSuggestion(week,index,meal,getBook(),profile.goals,prior.map(p=>p.recipe.id));
+      const next=swapSuggestion(week,index,meal,menuBook(getBook(),profile),profile.goals,prior.map(p=>p.recipe.id));
       if(!next)return error("Aucune autre recette disponible pour ce repas.");
       prior.push(picks[meal]);
       picks[meal]=next;

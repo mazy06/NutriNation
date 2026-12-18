@@ -2,8 +2,11 @@
 #recipe-query { width:100%; min-width:0; height:52px; border-radius:8px; padding:0 12px 0 46px; appearance:none }
 #filters-toggle { height:52px; min-width:105px; flex:none }
 #filters-toggle[aria-expanded=true] { border-color:var(--navy); background:var(--soft) }
-#recipe-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:13px;
+#recipe-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px;
   padding:15px 16px 5px; background:var(--soft); border-radius:8px; color:var(--navy) }
+@media (min-width:1200px) {
+  #recipe-filters { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
 #recipe-filters label { font-size:.8rem; font-weight:550; min-width:0 }
 #recipe-filters :is(input,select) { width:100%; height:42px; margin-top:5px; padding:0 8px; font-size:.9rem; font-weight:400 }
 #recipe-filters .spread { grid-column:1/-1; margin-top:-7px; color:var(--secondary); font-size:.78rem }
@@ -73,7 +76,6 @@ body:has(#recipe-dialog[open]) { overflow:hidden }
 @media (min-width:841px) and (max-width:1050px), (max-width:600px) {
   .modes { gap:2px }
   .modes button { padding-inline:8px; gap:5px }
-  #recipe-filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
 }
 @media (max-width:560px) {
   #recipe-dialog { width:100vw; height:100dvh; max-height:100dvh; border-radius:0 }

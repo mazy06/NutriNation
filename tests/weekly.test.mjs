@@ -77,11 +77,28 @@ test("les exclusions par recette et par semaine se répercutent dans chaque part
   assert.equal(a.pending.length,12);
 });
 
-test("les 123 recettes gardent toutes leurs contributions et une ligne par référence",()=>{
+test("les 260 recettes gardent toutes leurs contributions et une ligne par référence",()=>{
   const plans=recipes.map(r=>plan(r,1.5));
   const list=combineWeek(db,plans,period);
   assert.equal(new Set(list.pending.map(r=>r.identity)).size,list.pending.length);
   assert.equal(list.pending.flatMap(r=>r.sources).length,plans.flatMap(p=>p.pending).length);
   assert.equal(shoppingText(list).split("• ").length-1,list.pending.length);
   assert.doesNotMatch(shoppingText(list),/NaN|undefined|Infinity/);
+});
+
+test("les nouvelles recettes partagent les mêmes références que les anciennes et gardent les achats libres",()=>{
+  const eggs=plan(book.get("scrambled-eggs"),2);
+  const old=plan(recipe);
+  const fish=recipes.find(r=>r.source==="forkue" && db.recipes[r.id].some(([key])=>key==="catfish"));
+  const extra=plan(fish,1.5);
+  const combined=combineWeek(db,[old,eggs,extra],period);
+  const eggRows=[old,eggs].map(p=>p.pending.find(r=>r.key==="eggs"));
+  const merged=combined.pending.find(r=>r.key==="eggs");
+  assert.equal(merged.sources.length,2);
+  assert.equal(merged.amount,eggRows[0].amount+eggRows[1].amount);
+  assert.ok(combined.pending.every(r=>r.key!=="water"));
+  const loose=combined.pending.find(r=>r.key==="catfish");
+  assert.ok(!loose.product);
+  assert.ok(shoppingText(combined).includes(loose.label));
+  assert.equal(loose.measures[0].value,extra.pending.find(r=>r.key==="catfish").value*1.5/fish.servings);
 });

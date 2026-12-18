@@ -1,17 +1,15 @@
+import {minutes} from "./recipes.js";
 import {addRecipe, dateKey, isRecipe, meals, nutrients, totals} from "./meals.js";
 
 export const slots=Object.keys(meals);
 const fields=Object.keys(nutrients);
 const shares={breakfast:.23,lunch:.34,dinner:.32,snack:.11};
 const bounds={breakfast:[.3,1.75],lunch:[.5,2.5],dinner:[.5,2.5],snack:[.2,.9]};
-// Le catalogue est essentiellement salé. Des plats consommés le matin et
-// des préparations divisibles complètent les rares fiches de ces catégories.
-const mornings=new Set(["pho-bo","mas-huni","mohinga","num-banh-chok","soto-ayam",
-  "nasi-goreng","ojja-merguez","gyudon","jareesh","harees","garudhiya","bibimbap",
-  "kottu-roti","pozole-rojo","sancocho-panameno"]);
-const snacks=new Set(["momo","buuz","tacos-al-pastor","frikadeller","chapli-kebab",
-  "omani-mishkak","mantu-afghan","kibbeh-bil-sanieh","tushbera","ashak","sarmale",
-  "ceviche-ecuatoriano","larb-lao","sardinhas-assadas","gong-bao-chicken","adobo"]);
+// Même périmètre pour une proposition et ses remplacements, sans retirer
+// du journal les plats déjà choisis en dehors de ce périmètre.
+export function menuBook(book,profile){
+  return profile?.quick ? new Map([...book].filter(([,r])=>r.source==="forkue"&&minutes(r)<=30)) : book;
+}
 
 export function parseGoals(input) {
   const values={};
@@ -29,8 +27,8 @@ export function parseGoals(input) {
 const recipeId=item=>item.code.slice(8);
 const allowed=day=>dateKey(day)>="1900-01-01" && dateKey(day)<="2100-12-31";
 const inMenu=(recipe,meal)=>{
-  if(meal==="breakfast")return recipe.category==="Petit déjeuner"||mornings.has(recipe.id);
-  if(meal==="snack")return recipe.category==="En-cas"||snacks.has(recipe.id);
+  if(meal==="breakfast")return ["Petit déjeuner","Brunch"].includes(recipe.category);
+  if(meal==="snack")return recipe.category==="En-cas";
   return !["En-cas","Petit déjeuner"].includes(recipe.category);
 };
 const recipeIds=day=>Object.values(day).flat().filter(isRecipe).map(recipeId);

@@ -1,6 +1,6 @@
 // Les dépenses se calculent par conditionnement. Les apports utilisent la quantité consommée.
 const keys = ["kcal","protein","carbs","fat"];
-const oils = new Set(["oil","fryoil","sesameoil","oliveoil","palmoil","mustardoil"]);
+const oils = new Set(["oil","fryoil","sesameoil","oliveoil","peanutoil","palmoil","mustardoil"]);
 export const normalize = value => String(value).trim().toLowerCase().replaceAll("œ","oe")
   .normalize("NFD").replace(/\p{M}/gu,"").replace(/[^a-z0-9]+/g," ").trim();
 

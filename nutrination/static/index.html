@@ -99,24 +99,26 @@
         </form>
         <section id="recipe-library" aria-label="Recettes" hidden>
           <form id="recipe-filters" hidden>
+            <label>Collection<select name="collection"><option value="">Toutes</option><option value="forkue">Faciles en 30 min</option><option value="unitools">Cuisine du monde</option></select></label>
+            <label>Durée totale<select name="time"><option value="">Toutes</option><option value="15">≤ 15 min</option><option value="20">≤ 20 min</option><option value="30">≤ 30 min</option><option value="45">≤ 45 min</option><option value="60">≤ 1 h</option><option value="90">≤ 1 h 30</option><option value="120">≤ 2 h</option></select></label>
+            <label>Type de recette<select name="category"><option value="">Tous</option><option>Plat</option><option>Soupe</option><option>Salade</option><option>Petit déjeuner</option><option>En-cas</option><option>Brunch</option></select></label>
+            <label>Ingrédient principal<select name="family"><option value="">Tous</option><option>Poisson et fruits de mer</option><option>Volaille</option><option>Bœuf</option><option>Agneau et mouton</option><option>Porc</option><option>Autres viandes</option><option>Veau</option><option>Œufs</option><option>Légumineuses et tofu</option><option>Fruits et légumes</option><option>Pâtes et céréales</option><option>Produits laitiers</option></select></label>
             <label>Protéines min. (g)<input name="protein" type="number" step="any" min="0" placeholder="30" inputmode="decimal"></label>
+            <label>Protéines max. (g)<input name="proteinMax" type="number" step="any" min="0" placeholder="50" inputmode="decimal"></label>
             <label>Calories min.<input name="min" type="number" step="any" min="0" placeholder="400" inputmode="numeric"></label>
             <label>Calories max.<input name="max" type="number" step="any" min="0" placeholder="650" inputmode="numeric"></label>
-            <label>Durée totale<select name="time"><option value="">Toutes</option><option value="30">≤ 30 min</option><option value="45">≤ 45 min</option><option value="60">≤ 1 h</option><option value="90">≤ 1 h 30</option><option value="120">≤ 2 h</option></select></label>
-            <label>Type de recette<select name="category"><option value="">Tous</option><option>Plat</option><option>Soupe</option><option>Salade</option><option>Petit déjeuner</option><option>En-cas</option></select></label>
-            <label>Ingrédient principal<select name="family"><option value="">Tous</option><option>Poisson et fruits de mer</option><option>Volaille</option><option>Bœuf</option><option>Agneau et mouton</option><option>Porc</option><option>Autres viandes</option></select></label>
             <div class="spread"><span>Apports par portion</span><button class="text-btn" id="recipe-reset" type="button">Réinitialiser</button></div>
           </form>
           <div class="spread recipe-heading">
-            <h2 id="recipe-count" aria-live="polite">123 recettes</h2>
+            <h2 id="recipe-count" aria-live="polite">260 recettes</h2>
             <select id="recipe-sort" aria-label="Trier les recettes"><option value="selection">Sélection</option><option value="time">Les plus rapides</option><option value="protein">Plus de protéines</option><option value="kcal">Moins de calories</option><option value="name">De A à Z</option></select>
           </div>
           <div id="recipe-list"></div>
           <button id="recipe-more" type="button" class="outline" hidden>Voir plus de recettes</button>
           <details class="source-notes" open>
             <summary>Apports et crédits des recettes</summary>
-            <p class="note">Apports estimés par portion. Le temps indiqué additionne préparation et cuisson, hors repos et trempage. Vérifiez les ingrédients en cas d’allergie.</p>
-            <p class="note">Recettes adaptées de <a href="https://theunitools.com/en/data" target="_blank" rel="noopener noreferrer">UniTools · theunitools.com</a> sous <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Crédits des photos sur chaque fiche.</p>
+            <p class="note">Apports estimés par portion. Les recettes faciles incluent le repos indiqué. Les autres durées excluent repos et trempage. Vérifiez les ingrédients en cas d’allergie.</p>
+            <p class="note">Données de <a href="https://forkue.com/developers/recipe-dataset/" target="_blank" rel="noopener noreferrer">Forkue</a> sous <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> et de <a href="https://theunitools.com/en/data" target="_blank" rel="noopener noreferrer">UniTools · theunitools.com</a> sous <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Crédits des photos sur chaque fiche.</p>
           </details>
         </section>
         <div id="food-results">

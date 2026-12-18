@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {addRecipe, dateKey, isMealItem, isRecipe} from "../nutrination/static/meals.js";
 import {weekDays, weekEntries} from "../nutrination/static/weekly.js";
 import {planChanges, storeChanges} from "../nutrination/static/planner.js";
-import {alternative, buildMenu, dailyTotals, menuChanges, menuDay, parseGoals, slots, swapSuggestion} from "../nutrination/static/menu-generator.js";
+import {alternative, buildMenu, menuBook, dailyTotals, menuChanges, menuDay, parseGoals, slots, swapSuggestion} from "../nutrination/static/menu-generator.js";
 import recipes from "../nutrination/static/recettes.json" with {type:"json"};
 
 const book=new Map(recipes.map(r=>[r.id,r]));
@@ -155,4 +155,25 @@ test("un échec d’enregistrement des objectifs annule les sept écritures du j
   assert.ok(changes.every(c=>c.after.lunch.every(isRecipe)));
   assert.equal(storeChanges(db,"journal.",changes,"courses."+dateKey(days[0]),{objectives:{goals}}),false);
   assert.deepEqual(storage,before);
+});
+
+test("une semaine rapide et ses substitutions utilisent les 137 recettes et alimentent les courses",()=>{
+  assert.equal(menuBook(book,{}),book);
+  const quick=menuBook(book,{quick:true});
+  assert.equal(quick.size,137);
+  const week=buildMenu(days,empty,quick,goals,slots,false,seed());
+  assert.equal(new Set(ids(week)).size,28);
+  for (const d of week) {
+    assert.ok(["Petit déjeuner","Brunch"].includes(d.picks.breakfast.recipe.category));
+    assert.equal(d.picks.snack.recipe.category,"En-cas");
+    for (const {recipe} of Object.values(d.picks)) assert.equal(recipe.source,"forkue");
+  }
+  const swap=swapSuggestion(week,0,"lunch",quick,goals);
+  assert.equal(swap.recipe.source,"forkue");
+  assert.notEqual(week[0].picks.lunch.recipe.id,swap.recipe.id);
+  week[0].picks.lunch=swap;
+  const changes=menuChanges(week);
+  const entries=weekEntries(days,when=>changes.find(c=>c.when===when).after,book,{});
+  assert.equal(entries.length,28);
+  assert.ok(entries.some(r=>r.included && r.recipe.id===swap.recipe.id && r.count===swap.count));
 });

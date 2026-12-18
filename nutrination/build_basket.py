@@ -1,4 +1,4 @@
-"""Reconstruire les associations françaises avec les exports UniTools et Open Prices.
+"""Reconstruire les associations des recettes UniTools et Forkue avec les produits français.
 
 Le journal lui-même n'a pas besoin de DuckDB, ni des exports sources.
 L'instantané des prix est aligné sur l'édition du 17 décembre 2026.
@@ -89,20 +89,21 @@ def remove_packaging(v):
 RESTRICTED_CATEGORIES = {
     "Appetizers": {"popcorn", "plantainchips"},
     "Pizza pies and quiches": set(),
-    "Chocolate products": set(),
+    "Chocolate products": {"chocchips", "cocoa"},
     "Ice cream": set(),
     "Biscuits and cakes": {"gingerbread"},
-    "Sweets": {"sugar", "brownsugar", "palmsugar", "peanutbutter", "prunes"},
-    "Salty and fatty products": {"olives", "capers", "gherkins", "cucumbers", "pickledcucumber"},
+    "Sweets": {"honey", "maple", "icingsugar", "raspberryjam", "sugar", "brownsugar", "palmsugar", "peanutbutter", "prunes"},
+    "Salty and fatty products": {"olives", "capers", "gherkins", "cucumbers", "pickledcucumber", "blackolives", "kalamata", "pepperoncini"},
     "Artificially sweetened beverages": set(),
     "Sweetened beverages": set(),
-    "Unsweetened beverages": {"applejuice", "orangejuice"},
-    "Fruit juices": {"applejuice", "orangejuice"},
+    "Unsweetened beverages": {"applejuice", "orangejuice", "lemonjuice", "limejuice"},
+    "Fruit juices": {"applejuice", "orangejuice", "lemonjuice", "limejuice"},
     "Plant-based milk substitutes": {"coconutmilk", "coconutcream"},
     "One-dish meals": set(),
     "Soups": {"stock", "broth", "beefbroth", "fishbroth", "vegetablebroth", "dashi"},
     "Potatoes": {
         "potato",
+        "mash",
         "criolla",
         "sabanera",
         "pastusa",
@@ -121,6 +122,7 @@ RESTRICTED_CATEGORIES = {
         "pancetta",
         "smoked",
         "smokedribs",
+        "salami", "pepperoni", "prosciutto", "italiansausage", "slicedturkey", "cornedbeef",
     },
     "Fruits": {
         "lime",
@@ -131,6 +133,7 @@ RESTRICTED_CATEGORIES = {
         "coconut",
         "orange",
         "lingonberry",
+        "banana", "apple", "strawberries", "grapes", "blueberries", "raspberries", "peach", "figs",
         "jujube",
         "plums",
         "plantain",
@@ -261,7 +264,7 @@ def candidates(db, offers):
                 "leanbeef",
             ] and (not 10 <= p <= 32 or c > 4 or f > 30):
                 continue
-            if key in ["oil", "oliveoil", "fryoil", "sesameoil", "palmoil", "mustardoil"] and (
+            if key in ["oil", "oliveoil", "peanutoil", "fryoil", "sesameoil", "palmoil", "mustardoil"] and (
                 f < 85 or k < 750
             ):
                 continue
@@ -335,7 +338,7 @@ def candidates(db, offers):
                 "dashi",
             ):
                 unit = "ml"
-            if key in ("oil", "fryoil", "oliveoil", "sesameoil", "palmoil", "mustardoil"):
+            if key in ("oil", "fryoil", "peanutoil", "oliveoil", "sesameoil", "palmoil", "mustardoil"):
                 unit = "ml" if f <= 95 else "g"
             if not brand and not offers[code] and len(code) < 12 and not key in ["spring", "springonion"]:
                 continue
@@ -469,7 +472,7 @@ spoon = {
     "gingerpowder": 6,
     "cashew": 10,
 }
-oil = {"oil", "oliveoil", "fryoil", "sesameoil", "palmoil", "mustardoil"}
+oil = {"oil", "oliveoil", "peanutoil", "fryoil", "sesameoil", "palmoil", "mustardoil"}
 fluids = oil | {
     "soy",
     "soysauce",
@@ -626,7 +629,25 @@ def network(s):
     return s
 
 
+DRY_PASTA = {"penne", "spaghetti", "orzo", "linguine", "macaroni", "rigatoni", "pastina",
+             "fettuccine", "shells", "couscous", "farina"}
+
+
 def plausible(p, k):
+    if k in DRY_PASTA and not (290 <= p["kcal"] <= 405 and p["carbs"] >= 55):
+        return False
+    if k in {"cookedpeas", "cookedwhite", "blackbeans"} and not (55 <= p["kcal"] <= 195):
+        return False
+    if k in {"lemonjuice", "limejuice"} and p["kcal"] > 55:
+        return False
+    if k in {"broccoli", "zucchini", "asparagus", "iceberg", "rocket", "romaine", "cherrytomato",
+             "redbell", "apple", "strawberries", "blueberries", "peach", "raspberries", "grapes",
+             "portobello", "snappeas", "brussels", "cannedtomato", "crushedtomato"} and p["kcal"] > 95:
+        return False
+    if k in {"almonds", "walnuts", "pecans", "sunflower"} and p["kcal"] < 480:
+        return False
+    if k == "tofu" and not (p["protein"] >= 7 and p["kcal"] < 240):
+        return False
     n = norm(p["name"])
     b = norm(p["brand"])
     if k in ["egg", "eggs"] and not (120 <= p["kcal"] <= 170 and 11 <= p["protein"] <= 15):
@@ -758,15 +779,34 @@ def adapt(p, k, out):
     out["products"][code] = row
 
 
-def build(source, prices):
+def forkue_rule(ingredient, mapping):
+    """Les quantités métriques couvrent la recette entière, avant division par portions."""
+    label, value, unit = ingredient
+    key, rate = mapping[label + "|" + unit]
+    if unit == "toTaste":
+        return [key, None, "taste"]
+    if key == "oil" and unit == "ml" and value >= 300:
+        return [key, value, "frying"]
+    if unit in ("g", "ml"):
+        return [key, value, ""]
+    kind = "spoon" if unit in ("tbsp", "tsp") else "piece"
+    return [key, round(value * rate, 4), kind]
+
+
+def build(source, prices, *, data=None):
     """Les ingrédients restent dans l'ordre des fiches françaises adaptées."""
-    data = json.loads((static / "recettes.json").read_text(encoding="utf-8"))
+    if data is None:
+        data = json.loads((static / "recettes.json").read_text(encoding="utf-8"))
+    mapping = json.loads(Path(__file__).with_name("forkue_ingredients.json").read_text(encoding="utf-8"))
     verify(source, data)
     originals = {r["slug"]: r for r in source["recipes"]}
     with closing(sqlite3.connect(f"file:{RECENT_DATABASE}?mode=ro", uri=True)) as db:
         raw = candidates(db, price_index(prices))
     out = {"recipes": {}, "matches": {}, "products": {}, "shops": {}}
     for r in data:
+        if r.get("source") == "forkue":
+            out["recipes"][r["id"]] = [forkue_rule(item, mapping) for item in r["ingredients"]]
+            continue
         original = originals[r["id"]]
         items = [i for i in original["ingredients"] if i["id"] != OMITTED.get(r["id"])]
         out["recipes"][r["id"]] = [rule(i, v) for i, v in zip(items, r["ingredients"], strict=True)]

@@ -43,7 +43,7 @@ test("aucune sélection avant la saisie de la zone, ni de prix emprunté à une 
   assert.doesNotMatch(shoppingText(outside),/inconnu|à vérifier|\bprix\b|sous-total|non renseigné/i);
 });
 
-test("les quantités des 123 recettes suivent le nombre de portions et les apports sont recomposés", ()=>{
+test("les quantités des 260 recettes suivent le nombre de portions et les apports sont recomposés", ()=>{
   for(const recipe of recipes) {
     const p=plan(recipe);
     assert.equal(p.rows.length,recipe.ingredients.length);

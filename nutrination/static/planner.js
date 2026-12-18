@@ -1,6 +1,6 @@
 import {addRecipe, dateKey, formatAmount as fmt, isRecipe, meals, portion} from "./meals.js";
-import {prepareRecipe, filterRecipes, duration} from "./recipes.js";
-import {alternative, dailyTotals, parseGoals} from "./menu-generator.js";
+import {prepareRecipe, filterRecipes, duration, minutes} from "./recipes.js";
+import {alternative, dailyTotals, menuBook, parseGoals} from "./menu-generator.js";
 import {comparison, setupGenerator} from "./menu-view.js";
 
 const weekday=new Intl.DateTimeFormat("fr-FR",{weekday:"long"});
@@ -179,7 +179,7 @@ export function createPlanner({dialog,esc,icon,readDay,saveChanges,showCourses,o
       state.query=input.value;
       const matches=filterRecipes(sorted,state.query,{},"selection");
       results.innerHTML=matches.length?matches.map(r=>`<button type="button" data-choice="${r.id}">${image(r)}
-          <span>${esc(r.name)}<small>${duration(r.prep+r.cook)} · ${fmt(r.protein)} g de protéines · ${fmt(r.kcal,0)} kcal</small></span>
+          <span>${esc(r.name)}<small>${duration(minutes(r))} · ${fmt(r.protein)} g de protéines · ${fmt(r.kcal,0)} kcal</small></span>
           ${icon("right")}</button>`).join(""):'<p role="status">Aucune recette trouvée. Essayez un autre ingrédient.</p>';
       results.scrollTop=0;
     };
@@ -248,7 +248,7 @@ export function createPlanner({dialog,esc,icon,readDay,saveChanges,showCourses,o
     const current=readDay(days[index]);
     const base={...current,[meal]:current[meal].filter(i=>i.code!=="recette-"+id)};
     const used=new Set(days.flatMap(d=>Object.values(readDay(d)).flat().filter(isRecipe).map(i=>i.code.slice(8))));
-    const next=alternative(book,meal,base,parseGoals(objectives().goals),used,[id,recipe.id],prior);
+    const next=alternative(menuBook(book,objectives()),meal,base,parseGoals(objectives().goals),used,[id,recipe.id],prior);
     if(!next){
       editor.querySelector(".choice-error").textContent="Aucune autre recette disponible pour ce repas.";
       return;
