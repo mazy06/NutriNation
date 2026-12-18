@@ -69,9 +69,35 @@ L’[export JSON de Forkue](https://forkue.com/open/v1/forkue-recipe-cards.json)
 
 Les repas, la zone, le magasin, les références choisies et les retraits sont conservés dans le stockage local du navigateur. **Modifier la zone** permet de changer de secteur ou d’effacer la zone. La recherche d’un magasin ne demande pas la géolocalisation. L’affichage des photos des produits utilise les mêmes serveurs que le catalogue.
 
+## Équivalences et conditionnements
+
+Les [règles de correspondance](../nutrination/equivalences.json) couvrent douze lignes de dix recettes de la collection rapide. La relish apparaît dans deux préparations. Les exemples ci-dessous utilisent les quantités de la recette entière.
+
+| Ingrédient | Proposition dans la liste de courses |
+| --- | --- |
+| Pain de mie végétal | L’Angélus, avec le nombre de tranches demandé. |
+| Relish de cornichons | [Pickle Relish de Classic Foods](https://www.auchan.fr/classic-foods-of-america-sauce-aux-cornichons-pickle-relish/pr-C1509392). Le burger et le Reuben demandent ensemble environ 30 g, soit un flacon de 330 g. |
+| Rosbif cuit | Rôti de bœuf cuit Tradilège, en barquettes de 120 g. |
+| Mélange pour bagel | Everything but the Bagel de Trader Joe’s, avec une suggestion de mélange maison dans les détails. |
+| Sauce à la dinde | [Turkey Gravy](https://www.marksandspencer.com/food/turkey-gravy/p/fdp21059817). Les 60 ml restent exprimés en volume. Le calcul des produits exclut les apports et le prix au poids de cette sauce faute de conversion fiable. |
+| Filets de poisson-chat | **Remplacer par du panga** propose le même poids de filet nature. Le poisson-chat reste sur la liste tant que vous n’avez pas accepté. |
+| Farce cuite | **Préparer avec le mélange Paxo** convertit les 90 g cuits en environ 28,3 g de préparation. Un [sachet de 85 g](https://www.ocado.com/products/paxo-sage-onion-stuffing-mix/11087011) donne environ six portions de 45 g. La valeur nutritionnelle est celle de la farce préparée. Respecter les [instructions de cuisson](https://www.paxo.co.uk/products/paxo-sage-onion-stuffing-mix-170g/). |
+| Spaghettis cuits | Pour la frittata, 340 g cuits correspondent à environ 143,5 g secs. Le [rendement indicatif de l’USDA](https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf#page=12) est de 2,37. Le poids réel varie selon la cuisson. |
+| Saumure d’olives | Prélever 15 ml dans le [bocal d’olives vertes Crespo](https://www.carrefour.fr/p/olives-vertes-denoyautees-crespo-3076820005188) déjà nécessaire. Les volumes à réserver s’additionnent dans la liste de la semaine. |
+| Vermouth sec | Exemple externe, [Martini Extra Dry](https://www.carrefour.fr/p/martini-extra-dry-vermouth-italie-18-vol-100cl-3011930000036). La liste conserve les cuillères demandées. |
+| Acide citrique alimentaire | Exemple externe, [Patisdécor, 150 g](https://www.cerfdellier.com/13644-acide-citrique-150-g.html). Choisir uniquement un produit explicitement destiné à l’alimentation. |
+
+Les deux substitutions sont facultatives. **Revenir à la recette** annule le choix pour toutes les occurrences de ce plat dans le navigateur. Les liens externes documentent les produits et les rendements. Le panier se calcule localement avec les données incluses, sans clé API, sans abonnement et sans envoyer la zone de courses. Les exemples externes ne donnent lieu à aucun prix ou calcul nutritionnel automatique.
+
+### Choisir le nombre de paquets
+
+Pour un produit dont le conditionnement est connu, le panier calcule le nombre de paquets nécessaires avant ajustement. Si l’ajustement dépasse ce seuil, la quantité proposée par défaut est plafonnée au contenu de ces paquets. Par exemple, 454 g de rôti nécessitent quatre barquettes de 120 g. Un ajustement à 499,2 g passe à cinq. Le panier propose alors 480 g et laisse le choix de prendre une cinquième barquette avec **Option macros**. Lorsque le prix du paquet est connu, le surcoût apparaît sur le bouton.
+
+La liste hebdomadaire refait le calcul après cumul des quantités et retrait des ingrédients déjà disponibles. Le détail par recette répartit le plafonnement sur les seules hausses automatiques. Le choix de prendre des paquets supplémentaires dans cette vue concerne la semaine affichée. Les quantités à acheter, le sous-total et le texte partagé suivent ce choix. Le journal conserve les apports de la recette par portion.
+
 ## Comment lire les propositions
 
-Sur les 2 575 lignes d’ingrédients, 2 427 sont associées à au moins un produit du catalogue France 2026. Pour les 137 recettes rapides, 1 138 lignes sur 1 170 ont une correspondance, 20 concernent l’eau de cuisine et 12 restent à acheter sans code-barres. Les 32 mentions d’eau de cuisine des deux collections sont exclues des achats. Les autres ingrédients restent sur la liste, même quand aucun produit précis ne correspond. Une correspondance repose sur le nom normalisé, une [liste de synonymes](../nutrination/ingredient_aliases.txt), le contrôle des catégories incompatibles et des contrôles nutritionnels. Les variantes d’un même ingrédient ne sont pas forcément interchangeables. Vérifier la préparation et l’étiquette avant achat.
+Sur les 2 575 lignes d’ingrédients, 2 433 ont une correspondance directe avec le catalogue France 2026. Pour les 137 recettes rapides, les 1 170 lignes se répartissent entre 1 144 correspondances directes, 20 mentions d’eau, une conversion de pâtes, une utilisation de la saumure du bocal, deux substitutions au choix et deux références externes. Les 32 mentions d’eau de cuisine des deux collections sont exclues des achats. Les autres ingrédients restent sur la liste, même quand aucun produit précis ne correspond. Une correspondance repose sur le nom normalisé, une [liste de synonymes](../nutrination/ingredient_aliases.txt), le contrôle des catégories incompatibles et des contrôles nutritionnels. Les variantes d’un même ingrédient ne sont pas forcément interchangeables. Vérifier la préparation et l’étiquette avant achat.
 
 - **Quantité de recette et quantité de produit.** Une pièce et une cuillère sont converties à partir de poids indicatifs. Par exemple, un œuf entier compte pour 50 g et une gousse d’ail pour 3 à 4 g selon la collection. Une portion de 150 g de riz cuit correspond initialement à environ 56 g de riz sec avec un rendement de 2,7. Le rendement réel dépend de la cuisson.
 - **Ajustement des apports.** Le calcul compare les quatre apports à la cible de la recette. Il peut ajuster les quantités pesées de certains ingrédients jusqu’à 35 % autour de leur équivalent de départ. Le nombre de pièces reste fixe. Il écarte les assaisonnements libres et l’huile d’un bain de friture du calcul. Lorsqu’un ingrédient important manque, il conserve les quantités de départ. Le bilan du journal utilise toujours la valeur de la recette et compte le plat une seule fois.
@@ -81,7 +107,7 @@ Sur les 2 575 lignes d’ingrédients, 2 427 sont associées à au moins un 
 
 ## Reproduire les données du panier
 
-Le [fichier du panier](../nutrination/static/panier.json) réunit 4 098 codes-barres de l’extrait Open Food Facts France 2026 et 3 822 relevés de prix exploitables, dans 361 points de vente et 146 villes. Il contient les correspondances et les quantités converties pour éviter un appel à une API de recherche pendant l’utilisation. Aucune photo de ticket, aucun compte de contributeur et aucune coordonnée précise ne sont repris.
+Le [fichier du panier](../nutrination/static/panier.json) réunit 4 105 codes-barres de l’extrait Open Food Facts France 2026 et 3 829 relevés de prix exploitables, dans 361 points de vente et 146 villes. Il contient les correspondances et les quantités converties pour éviter un appel à une API de recherche pendant l’utilisation. Aucune photo de ticket, aucun compte de contributeur et aucune coordonnée précise ne sont repris.
 
 Les données des produits et des prix dérivent d’[Open Food Facts](https://world.openfoodfacts.org/data) et d’[Open Prices](https://huggingface.co/datasets/openfoodfacts/open-prices), publiées par Open Food Facts et ses contributeurs sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Les photographies de produits restent sous [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr). Les conditions de réutilisation des recettes et des photos de plats sont indiquées en début de page.
 
@@ -93,5 +119,5 @@ Une fois l’index 2026 construit, indiquer les deux fichiers sources dans un en
 python3 -m pip install duckdb==2.0.1
 python3 -m nutrination.build_basket unitools.json prices.parquet --output panier-verification.json
 cmp panier-verification.json nutrination/static/panier.json
-node --test tests/basket.test.mjs
+node --test tests/basket.test.mjs tests/equivalents.test.mjs tests/weekly.test.mjs
 ```

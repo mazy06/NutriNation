@@ -46,3 +46,23 @@ class IngredientMatchTests(unittest.TestCase):
             self.assertEqual(db["recipes"][recipe["id"]], rules, recipe["id"])
             used.update(label + "|" + unit for label, _, unit in recipe["ingredients"])
         self.assertEqual(used, set(mapping))
+
+    def test_equivalences_publiees(self):
+        root = Path(__file__).parents[1] / "nutrination"
+        rules = json.loads((root / "equivalences.json").read_text(encoding="utf-8"))
+        basket = json.loads((root / "static" / "panier.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(rules), set(basket["equivalents"]))
+        for key, rule in rules.items():
+            published = {k: v for k, v in rule.items() if k not in {"check", "name", "brand"}}
+            self.assertEqual(basket["equivalents"][key], published, key)
+            if "code" in rule:
+                self.assertIn(rule["code"], basket["products"])
+                if rule.get("ask") or rule.get("with"):
+                    self.assertNotIn(rule["code"], basket["matches"].get(key, []))
+                else:
+                    self.assertIn(rule["code"], basket["matches"][key])
+            if "from" in rule:
+                self.assertTrue(basket["matches"][rule["from"]])
+            if "example" in rule:
+                self.assertTrue(rule["url"].startswith("https://"))
+                self.assertNotIn(key, basket["matches"])

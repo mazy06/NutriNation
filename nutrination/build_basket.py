@@ -793,6 +793,40 @@ def forkue_rule(ingredient, mapping):
     return [key, round(value * rate, 4), kind]
 
 
+def attach_equivalents(db, offers, out):
+    """Références revues individuellement, y compris les achats sur consentement."""
+    rules = json.loads(Path(__file__).with_name("equivalences.json").read_text(encoding="utf-8"))
+    by_code = {rule["code"]: rule for rule in rules.values() if "code" in rule}
+    stores = {}
+    with gzip.open(base / "data/extraits/2026-12-17/enseignes.tsv.gz", "rt") as stream:
+        for line in stream:
+            code, _, names = line.strip().partition("\t")
+            if code in by_code:
+                stores[code] = names
+    for key, rule in rules.items():
+        code = rule.get("code")
+        if not code:
+            continue
+        row = db.execute(
+            "SELECT name, unit, kcal, protein, carbs, fat FROM products WHERE code=? AND france=1",
+            (code,),
+        ).fetchone()
+        if not row or rule["check"] not in search_key(row[0]):
+            raise ValueError(f"{key} — contrôler la référence {code} dans le nouvel extrait")
+        product = dict(code=code, name=rule["name"], brand=rule["brand"], unit=row[1],
+                       kcal=round(row[2], 2), protein=round(row[3], 3),
+                       carbs=round(row[4], 3), fat=round(row[5], 3),
+                       stores=stores.get(code, ""), offers=offers[code])
+        adapt(product, key, out)
+        # Le choix d’un substitut ou le partage d’un bocal restent contextuels.
+        if not rule.get("ask") and not rule.get("with"):
+            out["matches"][key] = list(dict.fromkeys([code, *out["matches"].get(key, [])]))
+    out["equivalents"] = {
+        key: {k: v for k, v in rule.items() if k not in ("name", "brand", "check")}
+        for key, rule in rules.items()
+    }
+
+
 def build(source, prices, *, data=None):
     """Les ingrédients restent dans l'ordre des fiches françaises adaptées."""
     if data is None:
@@ -800,8 +834,9 @@ def build(source, prices, *, data=None):
     mapping = json.loads(Path(__file__).with_name("forkue_ingredients.json").read_text(encoding="utf-8"))
     verify(source, data)
     originals = {r["slug"]: r for r in source["recipes"]}
+    offers = price_index(prices)
     with closing(sqlite3.connect(f"file:{RECENT_DATABASE}?mode=ro", uri=True)) as db:
-        raw = candidates(db, price_index(prices))
+        raw = candidates(db, offers)
     out = {"recipes": {}, "matches": {}, "products": {}, "shops": {}}
     for r in data:
         if r.get("source") == "forkue":
@@ -843,6 +878,8 @@ def build(source, prices, *, data=None):
             covered.update(shops)
         if codes:
             out["matches"][key] = codes
+    with closing(sqlite3.connect(f"file:{RECENT_DATABASE}?mode=ro", uri=True)) as db:
+        attach_equivalents(db, offers, out)
     with gzip.open(base / "data/extraits/2026-12-17/photos.tsv.gz", "rt") as stream:
         for line in stream:
             code, path = line.strip().split("\t")[:2]

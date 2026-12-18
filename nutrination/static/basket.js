@@ -18,20 +18,43 @@ export function asProduct(db, code) {
     photo:photo ? "https://images.openfoodfacts.org/images/products/"+photo : ""};
 }
 
-function alternatives(db, recipe, locations, networks) {
-  return db.recipes[recipe.id].map(([key,amount,method],i)=>{
+// Le poids acheté est distinct du poids cuisiné. Seules les références
+// explicitement retenues peuvent remplacer un ingrédient d’une recette.
+function alternatives(db, recipe, locations, networks, choices) {
+  const rules=recipe.source==="forkue" ? db.equivalents||{} : {};
+  const ingredients=db.recipes[recipe.id];
+  const shared=new Map();
+  for (const [key,amount] of ingredients) {
+    const rule=rules[key];
+    if(rule?.with && ingredients.some(([k])=>k===rule.with) && db.products[rule.code])
+      shared.set(rule.with,{rule,amount});
+  }
+  return ingredients.map(([key,amount,method],i)=>{
     const [label,value,unit]=recipe.ingredients[i];
-    const options=(db.matches[key]||[]).map(code=>{
+    const linked=shared.get(key);
+    const rule=linked?.rule||rules[key];
+    if(rule?.with && !linked && shared.has(rule.with))
+      return {key,label,value,unit,method:"shared",options:[],expected:0};
+    const accepted=Boolean(rule?.ask && choices[key]===true);
+    let codes=db.matches[rule?.from||key]||[];
+    if(rule?.ask)codes=accepted?[rule.code]:[];
+    if(linked)codes=[rule.code];
+    const title=rule?.ask&&!accepted ? label : rule?.title||label;
+    const decision=rule?.ask ? {recipe:recipe.id,key,accepted,ask:rule.ask,original:label} : null;
+    const options=codes.map(code=>{
       const product=asProduct(db,code);
       const offers=(db.products[code].offers||[]).filter(([id])=>locations.has(id))
         .map(([id,price,pack,date,source,format])=>({id,price,pack,date,source,format,
           rate:price/pack,shop:db.shops[id][0]}));
       const shops=[...new Set([...offers.map(x=>x.shop),...networks(product)])];
       const factor=oils.has(key) && product.unit==="g" ? .92 : 1;
-      const base=amount === null ? null : amount*factor/recipe.servings;
-      return {product,offers,shops,base};
+      const ratio=rule?.dry ? rule.dry/rule.cooked : 1;
+      const base=amount===null||rule?.volumeOnly ? null : amount*factor*ratio/recipe.servings;
+      return {product,offers,shops,base,pack:code===rule?.code?rule.pack:null};
     });
-    return {key,label,value,unit,method,options,expected:amount/recipe.servings};
+    if(accepted || (rule?.dry && options.length))method="converted";
+    return {key,label,title,value,unit,method,options,expected:amount/recipe.servings,
+      rule,decision,brine:linked ? linked.amount/recipe.servings : 0};
   });
 }
 
@@ -83,12 +106,14 @@ function balance(rows,recipe) {
   for (const row of rows) {
     delete row.multiplier;
     if (row.key==="water" || row.method==="taste") continue;
+    if (row.method==="shared") { incomplete=true; continue; }
     if (!row.product || !row.base || row.method==="frying") {
       incomplete=true;
       if (row.method!=="frying" && (!row.expected || row.expected>5)) missingMain=true;
       continue;
     }
-    const contribution=keys.map(k=>row.product[k]*row.base/100);
+    const nutritionBase=row.rule?.nutritionPrepared ? row.expected : row.base;
+    const contribution=keys.map(k=>row.product[k]*nutritionBase/100);
     contribution.forEach((v,i)=>sum[i]+=v);
     row.multiplier=1;
     if (row.base>=5 && ["","dry","spoon"].includes(row.method) &&
@@ -113,10 +138,22 @@ function balance(rows,recipe) {
   return {complete:!incomplete,loss,missingMain};
 }
 
-export function recommend(db,recipe,count,zone,networks,preferred="",overrides={}) {
+const rounded=n=>Math.round(n*1000)/1000;
+
+// Ne pas acheter un emballage supplémentaire pour le seul ajustement des
+// macros. Le poids demandé par la recette reste toujours couvert.
+export function packageChoice(base,target,pack,allowExtra=false) {
+  if(!(pack>0 && base>0 && target>base))return null;
+  const normal=Math.ceil(rounded(base)/pack), extra=Math.ceil(rounded(target)/pack);
+  if(extra<=normal)return null;
+  const limit=rounded(normal*pack);
+  return {normal,extra,pack,limit,target,allowExtra,amount:allowExtra?target:limit};
+}
+
+export function recommend(db,recipe,count,zone,networks,preferred="",overrides={},choices={}) {
   if (!zone.trim() || !Number.isFinite(count) || count<=0) return null;
   const locations=new Set(localShops(db,zone).map(([id])=>id));
-  const lines=alternatives(db,recipe,locations,networks);
+  const lines=alternatives(db,recipe,locations,networks,choices);
   const {stores,groups}=rankStores(lines,db);
   const store=stores.find(s=>s.id===preferred)||stores[0];
   const chain=store?.shop || groups[0]?.[0];
@@ -135,7 +172,9 @@ export function recommend(db,recipe,count,zone,networks,preferred="",overrides={
     let preferred=row;
     for (const opt of row.alternatives.slice(1,12)) {
       if (opt.network!==row.network || opt.offer?.id!==row.offer?.id ||
-        (row.offer && (opt.offer.rate>row.offer.rate*1.12 || opt.offer.price>row.offer.price*1.12))) continue;
+        (row.offer && (opt.offer.rate>row.offer.rate*1.12 ||
+          Math.ceil(opt.base*count/opt.offer.pack)*opt.offer.price >
+          Math.ceil(row.base*count/row.offer.pack)*row.offer.price*1.12))) continue;
       rows[i]={...row,...opt};
       const {loss}=balance(rows,recipe);
       if (loss+0.0001<minLoss) {
@@ -149,11 +188,19 @@ export function recommend(db,recipe,count,zone,networks,preferred="",overrides={
   const totals={kcal:0,protein:0,carbs:0,fat:0};
   let matched=0;
   for (const row of rows) {
+    if (row.brine) row.brine=rounded(row.brine*count);
+    if(row.rule && row.unit==="slice")row.slices=row.value*count/recipe.servings;
     if (!row.product) continue;
     matched++;
-    row.amount=row.base ? Math.round(row.base*(row.multiplier??1)*count*1000)/1000 : null;
+    row.originalAmount=row.base ? rounded(row.base*count) : null;
+    const target=row.base ? rounded(row.base*(row.multiplier??1)*count) : null;
+    row.pack=row.offer?.pack || row.pack;
+    row.package=packageChoice(row.originalAmount,target,row.pack,choices["pack/"+row.key]===true);
+    row.amount=row.package?.amount ?? target;
+    if(row.package)row.multiplier=row.amount/(row.base*count);
     if (row.multiplier) {
-      row.macros=Object.fromEntries(keys.map(k=>[k,row.product[k]*row.amount/100]));
+      const consumed=row.rule?.nutritionPrepared ? row.expected*count : row.amount;
+      row.macros=Object.fromEntries(keys.map(k=>[k,row.product[k]*consumed/100]));
       for (const k of keys) totals[k]+=row.macros[k];
     }
   }
@@ -169,7 +216,7 @@ export function purchases(plan,owned=[]) {
   const {store}=plan;
   const pending=[],home=[];
   for(const [index,row] of plan.rows.entries()) {
-    if (row.key==="water") continue;
+    if (row.key==="water" || row.method==="shared") continue;
     if (hidden.has(index)) {
       home.push({...row,index});
       continue;

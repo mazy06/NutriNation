@@ -1,6 +1,6 @@
 import {createPlanner} from "./planner.js";
 import {dateKey, formatAmount as fmt, isRecipe, meals, portion} from "./meals.js";
-import {normalize, purchases} from "./basket.js";
+import {normalize, packageChoice, purchases} from "./basket.js";
 import {quantity} from "./recipes.js";
 
 const dates=new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"long",year:"numeric"});
@@ -37,7 +37,7 @@ export function weekEntries(days,readDay,book,state) {
 // Les fiches sans code-barres gardent leur unité de cuisine. On ne déduit
 // jamais une masse d'un volume ni un poids d'une quantité libre.
 function measure(row,plan) {
-  if(row.amount>0) return {unit:row.product.unit,value:row.amount};
+  if(row.amount>0) return {unit:row.product.unit,value:row.package?.target??row.amount};
   const {value,unit}=row;
   const scale=unit==="kg"||unit==="l"?1000:1;
   return {unit:unit==="kg"?"g":unit==="l"?"ml":unit,
@@ -56,7 +56,7 @@ export function weeklyQuantity(row) {
 // On part des achats réels de chaque recette, après ajustements et retraits.
 // Si la même référence a été proposée à plusieurs endroits, on n'achète
 // le cumul qu'une fois, en privilégiant le magasin choisi puis le coût total.
-export function combineWeek(db,plans,label,preferred="",hidden=[]) {
+export function combineWeek(db,plans,label,preferred="",hidden=[],extraPacks=[]) {
   const merged=new Map();
   for(const plan of plans) for(const row of plan.pending) {
     const {unit,value}=measure(row,plan);
@@ -65,14 +65,22 @@ export function combineWeek(db,plans,label,preferred="",hidden=[]) {
     let item=merged.get(key);
     if(!item) {
       item={key:row.key,identity:key,label:row.label,method:row.method,product:row.product,
-        network:row.network,measures:[],sources:[],amount:0,offers:[]};
+        title:row.title,rule:row.rule,decision:row.decision,brine:0,pack:row.pack,
+        network:row.network,measures:[],sources:[],amount:0,originalAmount:0,offers:[]};
       merged.set(key,item);
     }
     const metric=item.measures.find(m=>m.unit===unit);
     if(!metric) item.measures.push({unit,value});
     else if(value!=null) metric.value+=value;
-    item.sources.push({name:plan.recipe.name,source:plan.source,measures:[{unit,value}]});
-    if(row.amount) item.amount+=Math.round(row.amount*1000);
+    // Une hausse expressément acceptée dans une fiche est déjà autorisée.
+    const original=row.package?.allowExtra ? row.amount : row.originalAmount??row.amount;
+    item.sources.push({name:plan.recipe.name,source:plan.source,measures:[{unit,value}],original});
+    item.brine+=row.brine||0;
+    item.slices=(item.slices||0)+(row.slices||0);
+    item.originalAmount+=original||0;
+    if(row.brine) {item.title=row.title;item.rule=row.rule;}
+    if(row.method==="converted") {item.title=row.title;item.rule=row.rule;item.decision=row.decision;}
+    if(row.amount) item.amount+=Math.round(value*1000);
     if(row.offer) item.offers.push(row.offer);
     if(!item.network) item.network=row.network;
   }
@@ -80,10 +88,29 @@ export function combineWeek(db,plans,label,preferred="",hidden=[]) {
   for(const item of rows) {
     item.amount/=1000;
     for(const m of item.measures) if(m.value!=null) m.value=Number(m.value.toPrecision(14));
-    const spend=o=>Math.ceil(item.amount/o.pack)*o.price;
+    const allowExtra=extraPacks.includes(item.identity);
+    const spend=o=>{
+      const choice=packageChoice(item.originalAmount,item.amount,o.pack,allowExtra);
+      return Math.ceil((choice?.amount??item.amount)/o.pack)*o.price;
+    };
     item.offer=item.offers.sort((a,b)=>(b.id===preferred)-(a.id===preferred)||
       spend(a)-spend(b)||b.date.localeCompare(a.date))[0];
     if(item.offer) item.network=item.offer.shop;
+    item.pack=item.offer?.pack||item.pack;
+    item.package=packageChoice(item.originalAmount,item.amount,item.pack,allowExtra);
+    // Plusieurs ajustements modestes peuvent à eux seuls déclencher un paquet.
+    // Ne répartir la réduction que sur les hausses non demandées par l’utilisateur.
+    if(item.package && !item.package.allowExtra) {
+      let surplus=Math.round((item.amount-item.package.amount)*1000);
+      for(const src of item.sources) {
+        const metric=src.measures[0];
+        const delta=Math.min(surplus,Math.max(0,Math.round((metric.value-src.original)*1000)));
+        metric.value=(Math.round(metric.value*1000)-delta)/1000;
+        surplus-=delta;
+        if(!surplus)break;
+      }
+      item.amount=item.measures[0].value=item.package.amount;
+    }
     delete item.offers;
   }
   const skip=new Set(hidden);
@@ -151,9 +178,20 @@ export function setupWeek({getDate,readDay,writeDays,load,save,esc,icon,recipes,
       if(!plans.has(key)) plans.set(key,makePlan(db,recipe,count));
       return {...plans.get(key),source:source||"Courses uniquement"};
     });
-    const combined=combineWeek(db,items,label,preferred,state.home);
+    const combined=combineWeek(db,items,label,preferred,state.home,state.extraPacks);
     planner?.updateCount(combined.pending.length);
-    renderList({dialog,content,footer,combined,storeStates,toggle:(key,remove)=>{
+    renderList({dialog,content,footer,combined,storeStates,
+      revise:(row,change)=>{
+        if(change==="pack"){
+          const extra=new Set(state.extraPacks);
+          if(row.package.allowExtra)extra.delete(row.identity);
+          else extra.add(row.identity);
+          state.extraPacks=[...extra];
+          save(storageKey,state);
+        }
+        plans.clear();
+        updateList();
+      },toggle:(key,remove)=>{
       const buttons=[...content.querySelectorAll("[data-week-owned]")];
       const index=buttons.findIndex(b=>combined.rows[b.dataset.weekOwned].identity===key);
       const top=buttons[index]?.getBoundingClientRect().top;
@@ -233,7 +271,7 @@ export function setupWeek({getDate,readDay,writeDays,load,save,esc,icon,recipes,
     find("#week-next").disabled=dateKey(days[6])>="2100-12-31";
     storageKey="courses."+dateKey(days[0]);
     const old=load(storageKey,{});
-    state={objectives:old.objectives,extra:{...old.extra},excluded:old.excluded,home:Array.isArray(old.home)?old.home:[]};
+    state={objectives:old.objectives,extraPacks:Array.isArray(old.extraPacks)?old.extraPacks:[],extra:{...old.extra},excluded:old.excluded,home:Array.isArray(old.home)?old.home:[]};
     picker.value="";
     showEditor();
     manager.open=(!matchMedia("(max-width:710px)").matches && rows.length<4)||!rows.some(r=>r.included);

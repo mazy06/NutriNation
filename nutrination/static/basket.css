@@ -319,3 +319,16 @@ body:has(#week-dialog[open]) { overflow:hidden }
   .basket-actions .basket-ref > summary::after { left:23px; top:47px }
   .basket .basket-share button { font-size:.79rem }
 }
+
+/* Le choix reste accessible sans déplier la fiche ni masquer son titre. */
+.basket-decisions { margin:5px 0 0 64px; display:flex; flex-wrap:wrap; align-items:center;
+  gap:2px 9px; color:var(--secondary); font-size:.8rem; line-height:1.4 }
+.basket-decisions .basket-link { padding:5px 0; min-height:36px; text-align:left; height:auto;
+  color:var(--wine); white-space:normal; line-height:1.45; font-size:inherit; font-weight:550 }
+.basket-decisions .basket-link:hover { text-decoration:underline; text-underline-offset:3px }
+.basket-ref .equiv-note { margin:4px 0 8px; line-height:1.45; font-size:.81rem }
+.basket-ref .equiv-note a { color:var(--wine); text-underline-offset:2px }
+@media (max-width:710px) {
+  .basket-decisions { margin-left:47px; margin-right:12px; position:relative; z-index:1; pointer-events:none }
+  .basket-decisions .basket-link { pointer-events:auto; min-height:44px }
+}

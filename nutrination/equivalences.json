@@ -1,0 +1,58 @@
+{
+  "veganbread": {
+    "code": "0200413025656", "check": "pain de mie vegan",
+    "name": "Pain de mie vegan", "brand": "L’Angélus"
+  },
+  "relish": {
+    "code": "3351700076114", "check": "pickle relish", "pack": 330,
+    "name": "Pickle Relish", "brand": "Classic Foods of America"
+  },
+  "roastbeef": {
+    "code": "3661112096113", "check": "roti de boeuf cuit", "pack": 120,
+    "name": "Rôti de bœuf cuit", "brand": "Tradilège"
+  },
+  "bagelseasoning": {
+    "code": "00591379", "check": "everything but the bagel", "pack": 65,
+    "name": "Everything but the Bagel", "brand": "Trader Joe’s",
+    "note": "Alternative maison possible avec sésame, pavot, ail, oignon et sel."
+  },
+  "turkeygravy": {
+    "code": "00893077", "check": "turkey gravy",
+    "name": "Turkey Gravy", "brand": "Marks & Spencer", "volumeOnly": true,
+    "note": "Mesurer la sauce en ml. Le poids du conditionnement est indiqué en g."
+  },
+  "catfish": {
+    "code": "3576470100801", "check": "filet de panga", "pack": 800,
+    "name": "Filet de panga", "brand": "E.Leclerc",
+    "ask": "Remplacer par du panga", "title": "Filet de panga",
+    "note": "Remplace le poisson-chat à poids égal."
+  },
+  "stuffing": {
+    "code": "5010024103910", "check": "sage onion", "pack": 85,
+    "name": "Sauge et oignon", "brand": "Paxo",
+    "ask": "Préparer avec le mélange Paxo", "title": "Préparation pour farce",
+    "cooked": 270, "dry": 85, "nutritionPrepared": true,
+    "note": "85 g de mélange donnent environ 270 g de farce cuite. Prévoir la cuisson indiquée sur le sachet.",
+    "url": "https://www.ocado.com/products/paxo-sage-onion-stuffing-mix/11087011"
+  },
+  "cookedspaghetti": {
+    "from": "spaghetti", "title": "Spaghettis secs", "dry": 100, "cooked": 237,
+    "note": "100 g secs donnent environ 237 g cuits. Le poids varie selon la cuisson.",
+    "url": "https://foodbuyingguide.fns.usda.gov/files/Reports/USDA_FBG_Section4_GrainsYieldTable.pdf#page=12"
+  },
+  "olivebrine": {
+    "with": "olives", "code": "3076820005188", "check": "olives vertes denoyautees",
+    "name": "Olives vertes dénoyautées en saumure", "brand": "Crespo",
+    "title": "Olives vertes en saumure",
+    "url": "https://www.carrefour.fr/p/olives-vertes-denoyautees-crespo-3076820005188"
+  },
+  "vermouth": {
+    "example": "Martini Extra Dry · 1 l", "barcode": "3011930000036",
+    "url": "https://www.carrefour.fr/p/martini-extra-dry-vermouth-italie-18-vol-100cl-3011930000036"
+  },
+  "citric": {
+    "example": "Acide citrique alimentaire Patisdécor · 150 g",
+    "note": "Choisir uniquement de l’acide citrique de qualité alimentaire.",
+    "url": "https://www.cerfdellier.com/13644-acide-citrique-150-g.html"
+  }
+}

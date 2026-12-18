@@ -14,8 +14,11 @@ const euro=n=>currency.format(n);
 const date=d=>d.split("-").reverse().join("/");
 const weights=[["kcal","kcal"],["protein","Prot."],["carbs","Gluc."],["fat","Lip."]];
 const dims=r=>weights.map(([k],i)=>fmt(r[k],i?1:0)+(i?" g":" kcal")).join(" · ");
-const qty=(r,p)=>p.weekLabel ? weeklyQuantity(r) : r.amount ? (r.amount<.01?"< 0,01":fmt(r.amount,r.amount>=10?1:2))+" "+r.product.unit : quantity(r.value,r.unit,p.count,p.recipe.servings);
+const qty=(r,p)=>r.slices ? quantity(r.slices,"slice",1,1) : p.weekLabel ? weeklyQuantity(r) : r.amount ? (r.amount<.01?"< 0,01":fmt(r.amount,r.amount>=10?1:2))+" "+r.product.unit : quantity(r.value,r.unit,p.count,p.recipe.servings);
 const priced=r=>r.offer && r.amount;
+const buyName=r=>r.method==="dry"?"Riz sec":r.title||r.label;
+const brineText=r=>r.brine ? "Réserver "+fmt(r.brine,2)+" ml de saumure du bocal" : "";
+const packText=r=>r.pack&&r.amount ? Math.ceil(r.amount/r.pack)+" × "+fmt(r.pack,2)+" "+r.product.unit : "";
 const packPrice=r=>Math.ceil(r.amount/r.offer.pack)*r.offer.price;
 const format=r=>r.offer.format || fmt(r.offer.pack)+" "+r.product.unit;
 
@@ -37,9 +40,9 @@ export async function findBasketProduct(code) {
 // jusqu'à ce que l’utilisateur décide de le copier et de le partager.
 function productName(row) {
   const product=row.product;
-  if (!product) return "";
+  if (!product) return row.rule?.example||"";
   const parts=[product.name,product.brand.split(/[,;]/)[0].trim()].filter(Boolean);
-  const seen=new Set([normalize(row.label),normalize(row.network||"")]);
+  const seen=new Set([normalize(buyName(row)),normalize(row.network||"")]);
   return parts.filter(value=>{
     const clean=normalize(value);
     if (!clean || seen.has(clean)) return false;
@@ -77,7 +80,8 @@ export function shoppingText(p,scope="all") {
       indexes.add(r.index);
       const brand=productName(r);
       const price=priced(r) ? " · "+Math.ceil(r.amount/r.offer.pack)+" × "+format(r)+" · "+euro(packPrice(r))+" le "+date(r.offer.date) : "";
-      parts.push("• "+(r.method==="dry"?"Riz sec":r.label)+" — "+qty(r,p)+(brand?" — "+brand:"")+price);
+      const details=[brand,brineText(r),!price&&packText(r)].filter(Boolean);
+      parts.push("• "+buyName(r)+" — "+qty(r,p)+(details.length?" — "+details.join(" · "):"")+price);
     }
   }
   const subset=purchases(p,p.rows.map((_,i)=>i).filter(i=>!indexes.has(i)));
@@ -144,18 +148,19 @@ function bindSharing(container,p,esc) {
 
 export function setupShopping({esc,shopBadge,photoPath,week}) {
   const storage="nutrination.v1.shopping";
-  let zone="",preferred="",overrides={},owned={},book;
+  let zone="",preferred="",overrides={},owned={},choices={},book;
   try {
     const saved=JSON.parse(localStorage.getItem(storage));
     if (typeof saved?.zone==="string") {
       zone=saved.zone.slice(0,70);
       preferred=String(saved.store||"");
       if (saved.owned && typeof saved.owned==="object") owned=saved.owned;
+      if (saved.choices && typeof saved.choices==="object") choices=saved.choices;
       if (saved.changes && typeof saved.changes==="object") overrides=saved.changes;
     }
   } catch { /* Une session sans stockage reste utilisable. */ }
   function save() {
-    try { localStorage.setItem(storage,JSON.stringify({zone,store:preferred,changes:overrides,owned})); } catch {}
+    try { localStorage.setItem(storage,JSON.stringify({zone,store:preferred,changes:overrides,owned,choices})); } catch {}
   }
   function recipes() {
     if (!book) book=fetch(new URL("./recettes.json",import.meta.url)).then(r=>r.json()).catch(e=>{book=null;throw e;});
@@ -196,19 +201,75 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
   function thumbnail(r) {
     const reference=r.product;
     const src=reference && photoPath(reference);
-    const photo=foodIcon({...reference,name:r.label,category:reference?.name});
+    const photo=foodIcon({...reference,name:buyName(r),category:reference?.name});
     return `<span class="basket-photo">${photo}${src?`<img alt="" loading="lazy" decoding="async" src="${esc(src)}">`:""}</span>`;
   }
   function makePlan(db,recipe,count) {
     const {id}=recipe;
-    const plan=recommend(db,recipe,count,zone,networks,preferred,overrides[id]);
+    const plan=recommend(db,recipe,count,zone,networks,preferred,overrides[id],choices[id]);
     return {db,recipe,zone,...purchases(plan,Array.isArray(owned[id])?owned[id]:[])};
   }
 
-  function renderList({dialog,content,footer,combined:p,toggle,storeStates=new Map()}) {
+  function advice(r) {
+    const {rule}=r;
+    if(!rule || (rule.ask && !r.decision?.accepted))return "";
+    const link=rule.url?`<a href="${esc(rule.url)}" target="_blank" rel="noopener noreferrer">${rule.example?"Voir la référence":"Source"}</a>`:"";
+    return (rule.note||link)?`<p class="equiv-note">${esc(rule.note||"")} ${link}</p>`:"";
+  }
+
+  function controls(r) {
+    const html=[];
+    if(r.brine)html.push(`<span>${esc(brineText(r))}</span>`);
+    if((!priced(r)||(r.package&&!r.sources))&&packText(r))html.push(`<span>${esc(packText(r))}</span>`);
+    if(r.decision) {
+      const d=r.decision;
+      const label=d.accepted?"Revenir à la recette":d.ask;
+      html.push(`<button type="button" class="basket-link" data-revise="swap" data-choice-key="${esc(d.key)}" aria-label="${esc(label+" · "+d.original)}">${esc(label)}</button>`);
+    }
+    const pack=r.package;
+    if(pack) {
+      const {normal,extra,allowExtra,target}=pack;
+      const text=allowExtra?"Limiter à "+normal+" paquet"+(normal>1?"s":""):
+        "Option macros · "+fmt(target,1)+" "+r.product.unit;
+      const delta=extra-normal;
+      const cost=priced(r)?" · "+(allowExtra?"−":"+")+euro(delta*r.offer.price):"";
+      const more=delta+" paquet"+(delta>1?"s":"");
+      html.push(`<span>${allowExtra?"Ajustement des apports":more+" évité"+(delta>1?"s":"")}</span>
+        <button type="button" class="basket-link" data-revise="pack" data-choice-key="${esc(r.key)}">${esc(text+(allowExtra?"":" · "+extra+" paquets")+cost)}</button>`);
+    }
+    return html.length?`<div class="basket-decisions">${html.join("")}</div>`:"";
+  }
+
+  // Les substitutions sont des choix de recette partagés avec le planning.
+  // Une préférence de conditionnement de la semaine reste propre à cette semaine.
+  function bindChoices(container,p,revise,slot=null) {
+    for(const button of container.querySelectorAll("[data-revise]"))button.onclick=()=>{
+      const li=button.closest("li"),action=button.dataset.revise;
+      const row=p.rows[li.dataset.row??li.dataset.weekRow];
+      const top=button.getBoundingClientRect().top;
+      const scroll=button.closest(".week-scroll,.dish-scroll,#items");
+      if(action==="swap"||!p.weekLabel){
+        const id=row.decision?.recipe||p.recipe.id;
+        const key=action==="swap"?row.key:"pack/"+row.key;
+        const enabled=action==="swap"?!row.decision.accepted:!row.package.allowExtra;
+        choices[id]={...choices[id],[key]:enabled};
+        save();
+        refresh();
+      }
+      if(revise)revise(row,action);
+      requestAnimationFrame(()=>{
+        const next=(slot||container).querySelector('[data-revise="'+action+'"][data-choice-key="'+row.key+'"]');
+        if(!next)return;
+        if(scroll)scroll.scrollTop+=next.getBoundingClientRect().top-top;
+        next.focus({preventScroll:true});
+      });
+    };
+  }
+
+  function renderList({dialog,content,footer,combined:p,toggle,revise,storeStates=new Map()}) {
     const n=p.pending.length;
     const product=r=>{
-      const title=r.method==="dry"?"Riz sec":r.label;
+      const title=buyName(r);
       const name=productName(r);
       const price=priced(r)?`<small>${Math.ceil(r.amount/r.offer.pack)} × ${esc(format(r))} · ${euro(packPrice(r))}<span class="pack-date"> · ${date(r.offer.date)}</span></small>`:"";
       return `<li data-week-row="${r.index}">
@@ -219,12 +280,14 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
             ${name?`<span class="basket-name">${esc(name)}</span>`:""}${price}
           </div>
         </div>
+        ${controls(r)}
         <div class="basket-actions">
           <details class="basket-ref">
             <summary>${r.sources.length===1?"Détail par recette":"Détail du cumul · "+r.sources.length}</summary>
             <div class="ref-data">
               ${name?`<p class="mobile-reference">${esc(name)}</p>`:""}
               ${priced(r)?`<p class="mobile-reference">Prix du ${date(r.offer.date)}</p>`:""}
+              ${advice(r)}
               ${r.sources.map(s=>`<div><span>${esc(s.name)}<small>${esc(s.source)}</small></span><b>${esc(weeklyQuantity(s))}</b></div>`).join("")}</div>
           </details>
           <button type="button" class="have-it" title="Déjà chez moi" data-week-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(title)} de la semaine">${checkIcon}<span>Déjà chez moi</span></button>
@@ -248,7 +311,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
     }).join("");
     const home=p.home.length?`<details class="at-home">
       <summary>Déjà chez moi cette semaine · ${p.home.length}</summary>
-      <ul>${p.home.map(r=>`<li><span>${esc(r.label)} · ${esc(qty(r,p))}</span><button type="button" data-week-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
+      <ul>${p.home.map(r=>`<li><span>${esc(buyName(r))} · ${esc(qty(r,p))}</span><button type="button" data-week-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
     </details>`:"";
     content.innerHTML=home+`<div class="basket-share"><div class="share-preview" hidden></div></div>`+
       (groups?homeHelp+groups:'<p class="week-done">Tous les ingrédients sont déjà chez vous.</p>');
@@ -269,6 +332,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       };
     });
     bindPhotos(content);
+    bindChoices(content,p,revise);
     content.querySelectorAll("[data-week-owned],[data-week-restore]").forEach(b=>b.onclick=()=>{
       const row=p.rows[b.dataset.weekOwned??b.dataset.weekRestore];
       toggle(row.identity,b.hasAttribute("data-week-owned"));
@@ -286,7 +350,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
     const name=productName(r);
     const choice=r.alternatives.length>1;
     const options=choice?r.alternatives.map(a=>`<option value="${a.product.code}" ${a.product.code===reference.code?"selected":""}>${esc([a.product.name,a.product.brand||a.product.code,a.network,a.offer && euro(a.offer.price)+" / "+(a.offer.format||fmt(a.offer.pack)+" "+a.product.unit)].filter(Boolean).join(" · "))}</option>`).join(""):"";
-    const heading=r.method==="dry"?"Riz sec":r.label;
+    const heading=buyName(r);
     return `<li data-row="${r.index}">
       <div class="basket-main">
         ${thumbnail(r)}
@@ -296,19 +360,22 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
           ${label||priced(r)?`<div class="basket-shop">${label}${priced(r)?`<b>${euro(packPrice(r))}</b>`:""}</div>`:""}
         </div>
       </div>
+      ${controls(r)}
       <div class="basket-actions">
-        ${reference?`<details class="basket-ref">
+        ${reference||r.rule?.example?`<details class="basket-ref">
           <summary>${choice?"Détails et choix":"Détails"}</summary>
           <div class="ref-data">
             ${name?`<p class="mobile-reference">${esc(name)}</p>`:""}
+            ${advice(r)}
             ${choice?`<label>Changer de produit<select data-change="${r.index}" aria-label="Produit pour ${esc(r.label)}">${options}</select></label>`:""}
             ${priced(r)?`<div class="purchase-price"><a href="https://prices.openfoodfacts.org/prices/${r.offer.source}" target="_blank" rel="noopener noreferrer">${Math.ceil(r.amount/r.offer.pack)} × ${esc(format(r))} · ${euro(r.offer.price)} le paquet</a>
                 <small>${esc(p.db.shops[r.offer.id][3])} · ${esc(p.db.shops[r.offer.id][1])} ${esc(p.db.shops[r.offer.id][2])} · ${date(r.offer.date)}</small></div>`:""}
             ${r.macros?`<dl class="ref-nutrition">${weights.map(([k,label],i)=>`<div><dt>${label}</dt><dd>${fmt(r.macros[k],i?1:0)}${i?" g":""}</dd></div>`).join("")}</dl>`:""}
-            ${original!==amount?`<small>Quantité dans la recette · ${esc(original)}${r.method==="dry"?" de riz cuit":""}</small>`:""}
-            <small>Pour 100 ${reference.unit} · ${dims(reference)}</small>
+            ${original!==amount?`<small>Quantité dans la recette · ${esc(original)}${r.method==="dry"?" de riz cuit":r.rule?.dry?" · "+esc(r.label):""}</small>`:""}
+            ${reference?`<small>Pour 100 ${reference.unit}${r.rule?.nutritionPrepared?" préparés":""} · ${dims(reference)}</small>
             ${reference.brand?`<small>Marque · ${esc(reference.brand)}</small>`:""}
-            <small>Code-barres · ${reference.code}</small>
+            <small>Code-barres · ${esc(reference.code)}</small>`:""}
+            ${r.rule?.barcode?`<small>Code-barres · ${esc(r.rule.barcode)}</small>`:""}
           </div>
         </details>`:""}
         <button type="button" class="have-it" title="Déjà chez moi" data-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(heading)} des achats">
@@ -323,7 +390,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       const [,city,zip,name]=p.db.shops[s.id];
       return `<option value="${s.id}" ${s.id===preferred?"selected":""}>${esc(name)} · ${esc(zip)} · ${esc(city)} (${s.count}) · nº ${s.id}</option>`;
     }).join("");
-    const original=p.rows.filter(r=>r.key!=="water").length;
+    const original=p.rows.filter(r=>r.key!=="water"&&r.method!=="shared").length;
     const metrics=`<details class="basket-facts" ${p.complete&&!compact()?"open":""}>
        <summary>${compact()?"Comparer les apports":p.complete?(p.close?"Proche de l’objectif":"Comparer les apports"):"Apports calculés"} · ${p.matched}/${original} produits</summary>
        <table><thead><tr><th></th>${weights.map(([,label])=>`<th scope="col">${label}</th>`).join("")}</tr></thead>
@@ -332,7 +399,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       </details>`;
     const already=p.home.length?`<details class="at-home">
       <summary>Déjà chez moi · ${p.home.length}</summary>
-      <ul>${p.home.map(r=>`<li><span>${esc(r.label)} · ${esc(qty(r,p))}</span><button type="button" data-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
+      <ul>${p.home.map(r=>`<li><span>${esc(buyName(r))} · ${esc(qty(r,p))}</span><button type="button" data-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
       ${p.home.length>1?'<button type="button" class="basket-link" data-restore-all>Tout rétablir</button>':""}
     </details>`:"";
     const location=`<div class="basket-toolbar"><b>${esc(p.zone)}</b><button type="button" class="basket-link" data-edit>Modifier la zone</button></div>
@@ -349,7 +416,8 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
       ${n?homeHelp:""}
       <ul class="basket-lines">${p.pending.map(r=>line(r,p)).join("")}</ul>
       <details class="basket-info"><summary>Calcul et sources</summary>
-      <p>Les pièces et les cuillères ont un poids estimé. Les quantités sont ajustées dans la limite de 35 % pour rapprocher les apports. Pour le riz cuit, 100 g de riz sec donnent environ 270 g cuits. Les quantités libres et l’huile de bain de friture sont exclues des apports.</p>
+      <p>Les pièces et les cuillères ont un poids estimé. Les quantités sont ajustées dans la limite de 35 % pour rapprocher les apports. Pour le riz cuit, 100 g de riz sec donnent environ 270 g cuits. Pour les spaghettis, 100 g secs donnent environ 237 g cuits. Les quantités libres et le bain de friture sont exclus des apports.</p>
+      <p>Un remplacement reste facultatif et s’applique aux courses de cette recette. Le journal conserve les apports de la recette. Si un ajustement impose un paquet supplémentaire, vous choisissez de l’acheter ou de rester dans la quantité déjà couverte.</p>
       <p>« Proche » signifie un écart de 10 % au maximum sur chacun des quatre apports estimés. Vérifiez les ingrédients, les unités et les allergènes avant achat.</p>
       <p>Produits France 2026 · Open Food Facts (ODbL). Photos des contributeurs (CC BY-SA 3.0). Prix au paquet, hors promotions, du 18 décembre 2025 au 17 décembre 2026 · <a target="_blank" rel="noopener noreferrer" href="https://prices.openfoodfacts.org/">Open Prices</a> (ODbL). Les prix sont indicatifs. Le regroupement privilégie les références du même magasin à prix unitaire comparable.</p></details>`;
   }
@@ -421,6 +489,7 @@ export function setupShopping({esc,shopBadge,photoPath,week}) {
           });
         };
       });
+      bindChoices(container,p,null,slot);
       bindSharing(container,p,esc);
     }).catch(()=>{
       if(slot.version!==version)return;

@@ -35,6 +35,10 @@ La fiche se lit par rubrique avec **Ingrédients**, **Préparation** et **Course
 
 Dans **Produits du catalogue**, renseigner une ville ou un code postal avant la sélection des références. Les produits et leurs apports sont présentés sous chaque recette. Les prix datés d’Open Prices permettent de privilégier un même magasin. **Déjà chez moi** retire un produit des achats sans modifier le repas. **Partager la liste** envoie vers le menu de partage de l’appareil, et **Par magasin** permet de limiter la liste à un point de vente. [Comprendre le calcul des quantités et des prix](docs/recettes.md#comment-lire-les-propositions).
 
+Les [équivalences](docs/recettes.md#équivalences-et-conditionnements) simplifient les achats. La frittata indique le poids de spaghettis secs à acheter. Le bocal des olives fournit aussi la saumure. Pour le poisson-chat ou la farce cuite, un bouton propose une alternative que vous pouvez accepter ou annuler dans la fiche ou dans les courses de la semaine. Ce choix reste enregistré par recette dans le navigateur.
+
+Si l’ajustement des apports exige d’ouvrir un paquet de plus, la liste conserve par défaut la quantité couverte par les paquets nécessaires à la recette. **Option macros** affiche l’autre quantité, le nombre de paquets et le supplément quand le prix est connu. Les deux options préservent les valeurs du journal.
+
 ### Courses de la semaine
 
 Ouvrir **[Courses](http://127.0.0.1:8765/#courses)** dans le menu. La semaine va du lundi au dimanche autour de la date du journal. Chaque recette du journal est cochée par défaut. On peut en décocher une, ou ajouter des recettes et régler leurs portions pour les achats uniquement. Ces choix restent dans ce navigateur pour chaque semaine.
