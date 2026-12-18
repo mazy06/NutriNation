@@ -1,6 +1,6 @@
 # NutriNation
 
-Composer ses repas et calculer l’énergie, les protéines, les glucides et les lipides par portion, par repas et par jour. L’interface en français fonctionne hors ligne avec deux éditions d’Open Food Facts. Les fiches historiques restent consultables et les repas déjà enregistrés conservent leurs valeurs.
+Composer ses repas et calculer l’énergie, les protéines, les glucides et les lipides par portion, par repas et par jour. La recherche et les calculs fonctionnent hors ligne avec deux éditions d’Open Food Facts. Les photos nécessitent une connexion lors du premier affichage. Les fiches historiques restent consultables et les repas déjà enregistrés conservent leurs valeurs.
 
 ## Deux éditions, un même calcul
 
@@ -26,7 +26,7 @@ Le 21 avril 2017 est la date de dernière modification la plus récente relevée
 python3 -m nutrination --open
 ```
 
-Le serveur utilise la bibliothèque standard de Python 3.10 ou plus récent avec SQLite FTS5. Aucune installation npm ou Jupyter n’est nécessaire pour l’application. Le premier lancement construit deux index SQLite dans `.cache/` (environ 42 Mio et 209 Mio). Les lancements suivants les réutilisent. La commande `python3 -m nutrination --build` reconstruit l’index historique et vérifie l’index récent si l’extrait est présent.
+Le serveur utilise la bibliothèque standard de Python 3.10 ou plus récent avec SQLite FTS5. Aucune installation npm ou Jupyter n’est nécessaire pour l’application. Le premier lancement construit les deux catalogues SQLite dans `.cache/` (environ 42 Mio et 209 Mio) et un index de liens de photos (58 Mio). Les lancements suivants les réutilisent. La commande `python3 -m nutrination --build` reconstruit l’index historique et vérifie l’index récent si l’extrait est présent.
 
 ### Après un nouveau clonage
 
@@ -49,9 +49,35 @@ L’application requiert le fichier brut de 2017 (847 Mo). L’extrait France (6
 
 Les repas et les favoris restent dans le stockage local du navigateur pour l’adresse utilisée. Ils ne sont ni synchronisés ni sauvegardés sur le serveur. Effacer les données du navigateur les supprime. Changer de navigateur, d’adresse ou de port ouvre un stockage différent. Le serveur écoute uniquement sur la machine locale. L’interface s’adapte aux écrans mobiles, mais cette adresse ne donne pas accès au Mac depuis un téléphone.
 
+## Passer du journal à l’étude
+
+Le menu **Étude nutritionnelle** du journal ouvre la [comparaison 2017–2026](docs/lecture/comparaison.html). Son en-tête donne accès aux nettoyages et analyses de chaque édition. **Application** ramène au journal, dans les deux modes de lecture. Les pages ouvertes directement depuis le disque visent le serveur local sur le port 8765. Les pages servies depuis l’application conservent le port actif.
+
+## Photos, pictogrammes et points de vente
+
+| Métadonnées après sélection des produits | Monde 2017 | France 2026 |
+| --- | ---: | ---: |
+| Références dans le journal | 235 391 | 905 499 |
+| Lien de photo de face correspondant au code | 44 884 | 858 086 |
+| Champ d’enseigne renseigné | 40 288 | 22 451 |
+
+Les archives contiennent des liens de photos. Le serveur recherche chaque lien par édition et par code, puis demande uniquement les images visibles à `images.openfoodfacts.org`. Cette requête transmet le chemin du produit au serveur d’images. Les quantités, les repas, les favoris et les recherches restent sur l’appareil. Le cache local conserve jusqu’à 128 photos de 512 000 octets au maximum chacune. Un lien ancien peut ne plus répondre. Un clic sur une photo chargée l’agrandit.
+
+Sans photo, le journal reconnaît les aliments d’après leur nom et leur catégorie. Si ces indices manquent, il représente le profil énergétique du produit en trois barres, dans l’ordre protéines, glucides, lipides. Les [logos des enseignes](docs/enseignes.md) restent à côté du nom de l’enseigne. Le champ `stores` a priorité. Si la fiche ne le renseigne pas, certaines marques de distributeurs permettent d’identifier une enseigne. L’infobulle en précise l’origine. Aucune de ces indications ne garantit la disponibilité du produit.
+
+L’[inventaire des logos](docs/inventaire.html) distingue les noms d’enseignes et de marques. Le filtre **Sans logo** conserve aussi les variantes et les libellés à vérifier. Plusieurs noms de magasin peuvent partager le même fichier graphique. La colonne 2017 concerne le monde par défaut. Choisir **France 2017** pour obtenir les chiffres du sous-ensemble français. Le traitement ne modifie ni les données nutritionnelles ni les notebooks.
+
+Pour régénérer les listes compressées de liens et de lieux de vente, il faut disposer des deux archives brutes et des catalogues construits. Pour actualiser uniquement l’inventaire après une modification de `nutrination/static/retailers.js`, la dernière commande suffit avec les catalogues et les listes de lieux de vente.
+
+```sh
+python3 -m nutrination.photos
+python3 -m nutrination.stores
+python3 inventaire/generer.py
+```
+
 ## Fiabilité des calculs
 
-Chaque apport correspond à la valeur de référence multipliée par la quantité, puis divisée par 100. Les totaux sont calculés avant arrondi, d’où un écart possible avec la somme des chiffres affichés. L’énergie vient du champ `energy_100g` en kJ divisé par 4,184. Le cercle représente la part relative des trois macronutriments estimée à 4, 4 et 9 kcal/g. Il peut différer de l’énergie déclarée, notamment pour les aliments contenant des fibres ou des polyols.
+Chaque apport correspond à la valeur de référence multipliée par la quantité, puis divisée par 100. Les totaux sont calculés avant arrondi, d’où un écart possible avec la somme des chiffres affichés. L’énergie vient du champ `energy_100g` en kJ divisé par 4,184. La barre représente les parts relatives des trois macronutriments à raison de 4, 4 et 9 kcal/g. Cette estimation peut différer de l’énergie déclarée, notamment pour les aliments contenant des fibres ou des polyols.
 
 **Vérifier l’étiquette.** Une fiche peut être ancienne même dans l’export récent. Une alerte signale les écarts entre l’énergie et le calcul 4/4/9 au-delà de 30 kcal et de 20 %. En 2026, elle signale aussi une erreur déclarée par Open Food Facts ou une divergence entre les champs kJ et kcal supérieure à la fois à 10 kcal et à 10 %. L’absence d’alerte ne garantit pas l’exactitude des apports.
 
@@ -127,16 +153,18 @@ Chaque page réunit deux vues. **Lecture** affiche les explications, les graphiq
 - Sur petit écran, les flèches d’un tableau large permettent de parcourir les colonnes en gardant les intitulés de ligne. On peut aussi balayer le tableau horizontalement. L’impression restitue toutes les colonnes.
 - **Voir le code** sous un résultat affiche sa cellule. Revenir immédiatement à **Lecture** ramène à la position précédente.
 - **Aller à une cellule** permet de rejoindre une entrée numérotée. Le chevron la replie et **Copier** récupère son texte sans les numéros de ligne.
-- **Télécharger .ipynb** enregistre le notebook correspondant avec ses résultats. Ouvrir ce fichier dans Jupyter pour modifier ou réexécuter le Python. Les pages HTML sont consultables hors ligne.
+
+Les pages HTML sont consultables hors ligne. Pour modifier ou réexécuter le Python, ouvrir le notebook correspondant à la racine du dépôt dans Jupyter.
 
 Pour régénérer les cinq pages à partir des notebooks enregistrés, utiliser l’environnement Python indiqué ci-dessus. La génération n’exécute aucune cellule et ne nécessite pas les archives de données.
 
 ```sh
 .venv/bin/python -m pip install -r lecture/requirements.txt
+.venv/bin/python lecture/generer.py
 .venv/bin/python lecture/generer.py --sortie ../Lecture
 ```
 
-Le [générateur](lecture/generer.py) incorpore le code, les sorties et une copie du fichier Jupyter dans chaque page. Après modification d’un notebook, enregistrer ses nouveaux résultats dans Jupyter et relancer la génération. Conserver les cinq pages dans le même dossier pour la navigation.
+La première génération alimente le menu de l’application dans `docs/lecture/`. La seconde crée une copie autonome à côté du dépôt. Le [générateur](lecture/generer.py) incorpore le code et les sorties dans chaque page. Après modification d’un notebook, enregistrer ses nouveaux résultats dans Jupyter et relancer la génération. Conserver les cinq pages dans le même dossier pour la navigation.
 
 ### Conservation et renouvellement des données
 
@@ -156,7 +184,8 @@ Les tests Python et JavaScript utilisent des données de test autonomes. Node.js
 
 ```sh
 python3 -m unittest discover -s tests -v
-node --test tests/meals.test.mjs
+node --test tests/*.test.mjs
+.venv/bin/python lecture/test_lecture.py
 ```
 
 **Déjeuner de l’analyse 2026.** Pour 120 g de blanc de poulet Saint Alby, 150 g de lentilles cuites Bonduelle et 100 g de brocolis Freshona, le notebook donne 333,8 kcal, 40,8 g de protéines, 25,88 g de glucides et 4,35 g de lipides. L’application affiche les kcal à l’unité et les grammes au dixième.
@@ -168,3 +197,5 @@ node --test tests/meals.test.mjs
 ## Source
 
 Données issues de la [base Open Food Facts](https://world.openfoodfacts.org/data), contributrices et contributeurs d’Open Food Facts, sous [licence ODbL](https://opendatacommons.org/licenses/odbl/1-0/). Le [dictionnaire d’origine du dépôt](docs/champs-openfoodfacts.md) et la [description des champs](https://world.openfoodfacts.org/data/data-fields.txt) précisent les unités.
+
+Photos des contributrices et contributeurs d’Open Food Facts sous [licence CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/deed.fr).

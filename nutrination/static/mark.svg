@@ -1,6 +1,11 @@
-<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-  <path fill="#185541" d="M3 21h42c-1 12-9 20-21 20S4 33 3 21Z"/>
-  <path fill="#68a762" d="M22 18C12 19 6 13 6 5c10-1 16 4 16 13Z"/>
-  <path fill="#185541" d="M25 18c0-10 7-16 17-16-1 10-7 16-17 16Z"/>
-  <path fill="#f3a347" d="M15 43h18v3H15z"/>
+<svg viewBox="0 0 42 46" xmlns="http://www.w3.org/2000/svg">
+  <g stroke="#223b59" fill="none" stroke-width="2.1" stroke-linecap="round">
+    <path d="M29 5A18.9 18.9 0 1 1 13 5M21 21v19"/>
+  </g>
+  <g fill="#863F37">
+    <path d="M21 1Q14 10 21 15Q28 10 21 1Z"/>
+    <path id="pair" d="M11 11Q10 19 20 21Q20 14 11 11ZM31 11Q32 19 22 21Q22 14 31 11Z"/>
+    <use href="#pair" y="8"/>
+    <use href="#pair" y="16"/>
+  </g>
 </svg>

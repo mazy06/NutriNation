@@ -190,8 +190,7 @@ def generer(dossier):
                              exclude_output_prompt=True)
     for nom, titre in ETUDES.items():
         fichier = RACINE / f"projet_2_{nom}.ipynb"
-        original = fichier.read_bytes()
-        livre = nbformat.reads(original.decode("utf-8"), as_version=4)
+        livre = nbformat.read(fichier, as_version=4)
         nbformat.validate(livre)
         rendu, _ = exporteur.from_notebook_node(livre)
         soupe = BeautifulSoup(rendu, "html.parser")
@@ -206,8 +205,7 @@ def generer(dossier):
             liens.append(f'<a href="{autre}.html" data-study{actif}>{libelle}</a>')
         page = modele.substitute(titre=titre, style="\n".join([*styles, style]), script=script, signature=signature,
                                  nav="".join(liens), article=article, choix="".join(choix),
-                                 nombre=len(choix), nom=fichier.name,
-                                 notebook=base64.b64encode(original).decode("ascii"))
+                                 nombre=len(choix))
         cible = dossier / (nom+".html")
         cible.write_text(page, encoding="utf-8")
         print(f"{cible.name} · {len(choix)} cellules de code · {len(livre.cells)} cellules au total")

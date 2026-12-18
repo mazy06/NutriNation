@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-%%SHA%%'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Inventaire des logos · NutriNation</title>
+<style>
+:root{color:#1f2c3c;background:#faf9f6;--ink:#1c3656;--muted:#506178;--line:#d5dbe2;--wine:#843e37;--serif:Baskerville,"Iowan Old Style",Georgia,serif;font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}body{width:min(92%,1060px);margin:0 auto 60px}a{color:var(--ink);text-underline-offset:4px}a:hover{color:var(--wine)}header,nav,.tabs,.result,.pager{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+header,.result,.pager{justify-content:space-between}header{padding:21px 0;border-bottom:3px double var(--ink)}
+.brand{font:600 2rem/1 var(--serif);letter-spacing:-.04em;color:var(--ink)}.brand em{font-weight:400}
+nav a{text-decoration:none;font-size:.92rem;font-weight:550;padding:6px 0}nav a:hover{text-decoration:underline}
+h1{font:600 clamp(2.15rem,4vw,3rem)/1.12 var(--serif);letter-spacing:-.025em;margin:40px 0 10px;color:#192f4a}
+p{margin:0;max-width:84ch;color:var(--muted)}button,select,input{font:inherit;color:var(--ink);background:white;border:1px solid #bec9d5;border-radius:6px;padding:9px 13px;min-width:0}
+button,select,summary{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:enabled:hover{background:#e8eef5}
+:focus-visible{outline:3px solid #43678d;outline-offset:3px}
+.tabs{border-bottom:1px solid var(--line);margin:26px 0 20px;gap:28px}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;font-weight:550;padding:10px 0;color:var(--muted)}.tabs button[aria-pressed=true]{border-color:var(--wine);color:var(--wine)}
+.filters{display:grid;grid-template-columns:1.55fr 1.2fr 1fr 1fr;gap:14px}
+label{display:flex;flex-direction:column;gap:6px;font-size:.865rem;font-weight:600;color:var(--muted)}select,input{width:100%;font-size:.92rem;font-weight:400;height:44px}
+.result{margin:22px 0 8px;gap:7px;font-size:.94rem}.result strong{color:var(--ink)}.result span,.pager{font-size:.85rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:.91rem}tr{border-bottom:1px solid var(--line)}th,td{text-align:right;padding:11px 12px;overflow-wrap:anywhere}
+thead th{background:var(--ink);font-weight:550;color:white;font-size:.85rem;position:sticky;top:0}
+th:first-child,td:last-child,th:last-child{text-align:left}th:first-child{width:33%}th:last-child{width:31%}tbody th{font-weight:550}tbody tr:nth-child(even){background:#f1f3f5}tbody tr:hover{background:#e5eaf0}
+td:last-child{color:var(--muted);font-size:.86rem}td[data-issue]{color:var(--wine)}
+.pager{margin:17px 0 25px;gap:6px}.pager button{font-weight:550}details,footer{border-top:1px solid var(--line);padding:17px 0;color:var(--muted);font-size:.87rem}details p{margin:10px 0 0;max-width:94ch}summary{font-weight:600;color:var(--ink)}
+#empty{padding:32px 0}footer{padding-bottom:30px}
+@media(max-width:820px){.filters{grid-template-columns:1fr 1fr}header{gap:10px}nav{gap:14px}th,td{padding:10px 6px}}
+@media(max-width:570px){body{width:92%}h1{margin-top:24px}header{padding:15px 0}.brand{font-size:1.8rem}p{font-size:.92rem}nav{justify-content:space-between;width:100%}.tabs{gap:17px;margin-top:12px}.tabs button{font-size:.9rem}.filters{gap:10px}label{font-size:.79rem}select,input{font-size:.855rem;padding:6px}table,thead th,td:last-child{font-size:.78rem}th:first-child{width:32%}th:last-child{width:30%}td,th{padding:10px 4px}.pager button{padding:8px}.pager{font-size:.78rem}.result{margin-top:16px}thead th{vertical-align:bottom}}
+</style>
+</head>
+<body>
+<header><span class="brand">Nutri<em>Nation</em></span>
+<nav aria-label="Navigation principale"><a id="study" href="lecture/comparaison.html">Étude nutritionnelle</a><a id="app" href="http://127.0.0.1:8765/">Application</a></nav></header>
+<main>
+<h1>Inventaire des logos</h1>
+<p id="intro">Le catalogue est en cours de lecture.</p>
+<div class="tabs" role="group" aria-label="Champ du catalogue">
+<button id="stores" aria-pressed="true">Enseignes</button><button id="brands" aria-pressed="false">Marques de produits</button>
+</div>
+<div class="filters">
+<label>Rechercher<input id="search" type="search" placeholder="Nom de l’enseigne" autocomplete="off"></label>
+<label>Logo<select id="status">
+<option value="missing">Sans logo</option><option value="new">À rechercher</option>
+<option value="alias">Variante</option><option value="owned">Enseigne liée</option>
+<option value="review">À vérifier</option><option value="known">Avec logo</option><option value="all">Tous les noms</option>
+</select></label>
+<label>Périmètre<select id="edition"><option value="all">Deux éditions</option><option value="3">France 2026</option><option value="2">France 2017</option><option value="1">Monde 2017</option></select></label>
+<label>Trier par<select id="sort"><option value="3">Fiches 2026</option><option value="1">Fiches 2017</option><option value="0">Nom de A à Z</option></select></label>
+</div>
+<div class="result"><strong id="total" role="status"></strong><span id="range"></span></div>
+<table aria-label="Noms et nombre de fiches par édition">
+<thead><tr><th scope="col" id="name">Enseigne</th><th scope="col" id="recent">France 2026</th><th scope="col" id="old">Monde 2017</th><th scope="col">Statut</th></tr></thead>
+<tbody id="list"></tbody>
+</table>
+<p id="empty" hidden>Aucun nom ne correspond à ces critères. Modifiez la recherche ou le filtre de logo.</p>
+<div class="pager"><button id="prev">Précédent</button><span id="position"></span><button id="next">Suivant</button></div>
+<details><summary>Méthode de comptage et limites</summary>
+<p id="coverage"></p>
+<p>Chaque ligne compte les fiches distinctes qui mentionnent ce nom dans le champ sélectionné. Les virgules et les points-virgules séparent les noms. Les écarts de casse, d’accents, d’espacement ou d’apostrophe sont regroupés. Un produit peut citer plusieurs noms. Les colonnes et les lignes ne doivent donc pas être additionnées pour compter les produits uniques.</p>
+<p>Monde 2017 inclut France 2017. Le filtre France 2017 permet de comparer les fiches portant le tag de vente en France aux deux dates. Une enseigne étrangère peut être citée sur une fiche également référencée en France. Le catalogue ne fournit aucun état du stock.</p>
+<p>« Sans logo » signifie que le nom ne correspond à aucun des logos enregistrés dans NutriNation. Les variantes suggérées par le début du nom et les libellés suspects sont à contrôler avant tout ajout. Un distributeur associé à une marque dispose déjà de son propre logo. Les marques de produits restent affichées en texte dans le journal.</p>
+</details>
+</main>
+<footer>Source · <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · Éditions 2017 et 17 décembre 2026 · Données sous ODbL</footer>
+<script type="application/json" id="data">%%DATA%%</script>
+<script type="module">%%SCRIPT%%</script>
+</body></html>

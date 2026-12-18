@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f6f7f3">
-  <title>Mes repas · NutriNation</title>
+  <meta name="theme-color" content="#faf9f6">
+  <title>Journal alimentaire · NutriNation</title>
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/style.css">
   <script type="module" src="/app.js"></script>
@@ -12,25 +12,31 @@
 <body>
   <header class="top">
     <div class="wrap top-inner">
-      <div class="brand"><img width="35" height="35" alt="" src="/mark.svg">NutriNation</div>
-      <div class="calendar">
-        <button id="prev" aria-label="Jour précédent" data-icon="left"></button>
-        <label class="picker">
-          <span data-icon="calendar"></span><span id="date-label"></span>
-          <input type="date" id="date" min="1900-01-01" max="2100-12-31" aria-label="Choisir la date">
-        </label>
-        <button id="next" aria-label="Jour suivant" data-icon="right"></button>
-      </div>
+      <div class="brand"><img width="39" height="43" alt="" src="/mark.svg"><span>Nutri<em>Nation</em></span></div>
+      <nav class="top-actions" aria-label="Navigation principale">
+        <a class="studies" href="/etudes/comparaison.html" aria-label="Étude nutritionnelle"><span data-icon="book"></span><span>Étude<span class="wide-label"> nutritionnelle</span></span></a>
+        <button id="summary" aria-label="Bilan de la journée" class="outline" aria-expanded="false" aria-controls="day">
+          <span data-icon="chart"></span><span>Bilan<span class="wide-label"> de la journée</span></span>
+        </button>
+      </nav>
     </div>
   </header>
   <main class="wrap">
     <noscript>Activez JavaScript dans votre navigateur pour composer vos repas.</noscript>
     <p id="warning" role="alert" hidden></p>
     <div class="toolbar">
-      <h1>Mes repas</h1>
-      <button id="summary" class="outline" aria-expanded="false" aria-controls="day">
-        <span data-icon="chart"></span>Bilan de la journée
-      </button>
+      <h1>Journal alimentaire</h1>
+      <div class="dates">
+        <button id="today" class="text-btn" hidden>Aujourd’hui</button>
+        <div class="calendar">
+          <button id="prev" aria-label="Jour précédent" data-icon="left"></button>
+          <label class="picker">
+            <span data-icon="calendar"></span><span id="date-label"></span><span data-icon="down"></span>
+            <input type="date" id="date" min="1900-01-01" max="2100-12-31" aria-label="Choisir la date">
+          </label>
+          <button id="next" aria-label="Jour suivant" data-icon="right"></button>
+        </div>
+      </div>
     </div>
     <section id="day" class="surface" hidden aria-label="Bilan de la journée">
       <div class="spread">
@@ -38,28 +44,31 @@
         <button id="print" class="outline"><span data-icon="print"></span>Imprimer</button>
       </div>
       <div id="day-content"></div>
+      <button id="close-day" class="text-btn"><span data-icon="x"></span>Fermer le bilan</button>
     </section>
     <nav id="meals" aria-label="Choisir le repas"></nav>
     <div id="workspace">
-      <section id="library" aria-labelledby="library-title">
-        <div class="search">
-          <span data-icon="search"></span>
-          <input id="query" type="search" maxlength="100" placeholder="Aliment, marque ou code-barres…" aria-label="Rechercher un aliment, une marque ou un code-barres" autocomplete="off">
+      <section id="library" aria-label="Recherche des aliments">
+        <div class="search-line">
+          <div class="search">
+            <span data-icon="search"></span>
+            <input id="query" type="search" maxlength="100" placeholder="Rechercher un aliment, une marque ou un code-barres" aria-label="Rechercher un aliment, une marque ou un code-barres" autocomplete="off">
+          </div>
+          <div class="source">
+            <select id="edition" class="filter" aria-label="Édition du catalogue et pays de vente">
+              <option value="2026" hidden disabled>France · 2026</option>
+              <option value="2017-fr">France · 2017</option>
+              <option value="2017" selected>Monde · 2017</option>
+            </select>
+            <span data-icon="down"></span>
+          </div>
         </div>
         <div class="subnav">
           <div class="modes">
-            <button id="catalog" aria-pressed="true">Catalogue</button>
+            <button id="catalog" aria-pressed="true"><span data-icon="book"></span>Catalogue</button>
             <button id="stars" aria-pressed="false"><span data-icon="heart"></span>Favoris</button>
           </div>
-          <select id="edition" class="filter" aria-label="Édition du catalogue et pays de vente">
-            <option value="2026" hidden disabled>France · 2026</option>
-            <option value="2017-fr">France · 2017</option>
-            <option value="2017" selected>Monde · 2017</option>
-          </select>
-        </div>
-        <div class="list-head spread">
-          <h2 id="library-title">Suggestions</h2>
-          <button id="custom" class="text-btn" aria-expanded="false" aria-controls="entry"><span data-icon="plus"></span>Saisie manuelle</button>
+          <button id="custom" class="text-btn" aria-expanded="false" aria-controls="entry"><span data-icon="edit"></span>Saisie manuelle</button>
         </div>
         <form id="entry" class="surface" hidden>
           <div class="spread"><h3>Nouvel aliment</h3><button type="button" aria-label="Fermer la saisie" id="cancel" data-icon="x"></button></div>
@@ -72,25 +81,48 @@
           <p id="entry-error" role="alert"></p>
           <button class="primary" type="submit">Ajouter au repas</button>
         </form>
-        <div id="products" class="surface" aria-busy="true"></div>
+        <div class="columns">
+          <h2 id="library-title">Suggestions</h2><span>Énergie</span>
+          <span>Protéines</span><span>Glucides</span><span>Lipides</span>
+        </div>
+        <div id="products" aria-busy="true"></div>
         <button id="more" class="outline" hidden>Voir plus de résultats</button>
         <p class="note">Les valeurs sont indiquées pour 100 g ou 100 ml. Vérifiez l’unité et les apports sur l’emballage, notamment pour les aliments crus ou cuits.</p>
       </section>
       <aside id="plate">
         <div class="surface plate-content">
           <section class="balance" aria-labelledby="meal-name">
-            <div class="spread"><h2 id="meal-name"></h2><span id="portion-count"></span></div>
+            <div class="spread"><h2 id="meal-name" tabindex="-1"></h2><span id="portion-count"></span></div>
             <div id="nutrition"></div>
           </section>
-          <div id="items"></div>
-          <button id="back" class="outline"><span data-icon="plus"></span>Ajouter un aliment</button>
+          <section aria-label="Composition du repas">
+            <div id="items"></div>
+            <button id="back" class="outline"><span data-icon="plus"></span>Ajouter un aliment</button>
+          </section>
         </div>
-        <div class="storage"><span data-icon="device"></span><span id="storage-text">Enregistrement sur ce navigateur</span></div>
       </aside>
     </div>
     <div class="mobile-bar"><button class="primary spread" id="toggle-plate"></button></div>
-    <footer>Source <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · ODbL · Apports estimés</footer>
+    <footer>
+      <div class="spread footer-nav">
+        <span class="storage"><span data-icon="device"></span><span id="storage-text">Enregistrement sur cet appareil</span></span>
+        <a href="/inventaire/">Inventaire des enseignes et des marques</a>
+      </div>
+      Source <a href="https://world.openfoodfacts.org/data" target="_blank" rel="noopener noreferrer">Open Food Facts</a> · Données sous ODbL · Apports estimés<br>
+      Photos des contributeurs d’Open Food Facts sous <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" rel="noopener noreferrer" target="_blank">CC BY-SA 3.0</a>
+    </footer>
   </main>
+  <dialog id="photo-dialog" aria-labelledby="photo-title">
+    <div class="photo-panel">
+      <div class="spread">
+        <h2 id="photo-title"></h2>
+        <button id="close-photo" aria-label="Fermer la photo" data-icon="x" autofocus></button>
+      </div>
+      <p class="muted" id="photo-brand"></p>
+      <div id="photo-view"></div>
+      <p class="note">Photo des contributeurs d’Open Food Facts · <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></p>
+    </div>
+  </dialog>
   <div id="toast" role="status"></div>
 </body>
 </html>

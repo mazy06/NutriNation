@@ -1,6 +1,7 @@
 """Serveur local en lecture seule. Seuls les fichiers de l'interface sont servis."""
 
 import json
+import re
 import sqlite3
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -8,15 +9,29 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from .catalog import DATABASE, connect, search
+from .photos import prepare_index, thumbnail
+from .stores import load_stores
 
 STATIC = Path(__file__).parent / "static"
+DOCS = STATIC.parents[1] / "docs"
+# Seuls les documents générés et les deux modules cités par les études sont publics.
+STUDIES = {"analyse", "nettoyage", "comparaison", "analyse_2026", "nettoyage_2026"}
+PAGES = {f"/etudes/{name}.html": DOCS / "lecture" / (name + ".html") for name in STUDIES}
+PAGES["/inventaire/"] = DOCS / "inventaire.html"
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
     "/meals.js": ("meals.js", "text/javascript"),
+    "/food-icons.js": ("food-icons.js", "text/javascript"),
+    "/retailers.js": ("retailers.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
 }
+LOGO_TYPES = {".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml",
+              ".webp": "image/webp"}
+for logo in (STATIC / "enseignes").iterdir():
+    if logo.suffix in LOGO_TYPES and logo.stem.isalnum():
+        ASSETS["/enseignes/" + logo.name] = (logo.relative_to(STATIC), LOGO_TYPES[logo.suffix])
 # Suggestions issues du fichier d'origine, sans imposer de repas ni de portion.
 PICKS = {
     "breakfast": ("3222475712920", "3270190205685", "3276550087038", "27006023",
@@ -81,11 +96,14 @@ def selection(db, params, edition):
 class Handler(BaseHTTPRequestHandler):
     def send_content(self, data, mime, status=200):
         self.send_response(status)
-        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Type", mime if mime.startswith("image/") else mime + "; charset=utf-8")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Security-Policy", "default-src 'self'; object-src 'none'; "
-                         "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+        self.send_header("Cache-Control", "private, max-age=86400" if mime == "image/jpeg" and data else "no-store")
+        # Les pages autonomes ont leur propre politique avec l’empreinte du script intégré.
+        policy = "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; "
+        if mime != "text/html" or status != 200 or self.path.split("?", 1)[0] not in PAGES:
+            policy += "default-src 'self'; form-action 'self'"
+        self.send_header("Content-Security-Policy", policy)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         try:
@@ -102,11 +120,27 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
             return self.send_error(403)
         url = urlsplit(self.path)
+        if url.path in PAGES:
+            page = PAGES[url.path]
+            if not page.is_file():
+                return self.send_error(404)
+            return self.send_content(page.read_bytes(), "text/html")
+        if url.path in {"/nutrination/catalog.py", "/nutrination/snapshot.py"}:
+            return self.send_content((STATIC.parent / Path(url.path).name).read_bytes(), "text/plain")
         if url.path in ASSETS:
             filename, mime = ASSETS[url.path]
             return self.send_content((STATIC / filename).read_bytes(), mime)
         if url.path == "/api/editions":
             return self.send_json({"available": list(self.server.databases)})
+        store = re.fullmatch(r"/api/stores/(2017|2026)/([0-9]{1,32})", url.path)
+        if store and store[1] in self.server.databases:
+            return self.send_json({"stores": self.server.stores.get((store[1], store[2]), "")})
+        photo = re.fullmatch(r"/photos/(2017|2026)/([0-9]{1,32})\.jpg", url.path)
+        if photo and photo[1] in self.server.databases:
+            if self.headers.get("Sec-Fetch-Site") == "cross-site":
+                return self.send_error(403)
+            data = thumbnail(self.server.photos, photo[1], photo[2])
+            return self.send_content(data or b"", "image/jpeg", 200 if data else 204)
         if url.path != "/api/products":
             return self.send_error(404)
         try:
@@ -115,7 +149,10 @@ class Handler(BaseHTTPRequestHandler):
             if edition not in self.server.databases:
                 return self.send_json({"error": "Édition indisponible."}, 400)
             with closing(connect(self.server.databases[edition])) as db:
-                self.send_json(selection(db, params, edition))
+                page = selection(db, params, edition)
+                for item in page["items"]:
+                    item["stores"] = self.server.stores.get((edition, item["code"]), "")
+                self.send_json(page)
         except ValueError:
             self.send_json({"error": "Paramètres de recherche invalides."}, 400)
         except sqlite3.Error:
@@ -129,6 +166,16 @@ class Handler(BaseHTTPRequestHandler):
 def make_server(port, database=DATABASE, recent=None):
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.databases = {"2017": database}
+    try:
+        server.stores = load_stores()
+    except (OSError, EOFError, ValueError) as exc:
+        print(f"Enseignes indisponibles. Le catalogue reste utilisable. {exc}")
+        server.stores = {}
+    try:
+        server.photos = prepare_index()
+    except (OSError, EOFError, ValueError, sqlite3.Error) as exc:
+        print(f"Photos indisponibles. Le catalogue reste utilisable. {exc}")
+        server.photos = None
     if recent is not None:
         server.databases["2026"] = recent
     return server

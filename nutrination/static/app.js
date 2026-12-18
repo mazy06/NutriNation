@@ -1,8 +1,13 @@
+import {foodIcon} from "./food-icons.js";
+import {retailers, sameSign} from "./retailers.js";
 import {formatAmount as fmt, sameFood, addFood, dateKey, isFood, meals, nutrients, portion, totals} from "./meals.js";
 
 const paths = {
   calendar: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2",
-  chart: "M4 20V10m8 10V4m8 16v-7",
+  chart: "M3 3v18h18M8 16V9m5 7V5m5 11v-4",
+  down: "m6 9 6 6 6-6",
+  edit: "m15 5 4 4m-2-6 4 4L8 20l-5 1 1-5L17 3ZM13 21h8",
+  book: "M12 6C8 3.5 5 3.5 2 4.5v14c3-1 6-1 10 1.5 4-2.5 7-2.5 10-1.5v-14C19 3.5 16 3.5 12 6Zm0 0v14",
   search: "M20.5 20.5 16 16M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0",
   left: "m15 6-6 6 6 6", right: "m9 6 6 6-6 6", plus: "M5 12h14M12 5v14",
   x: "M6 6l12 12M6 18 18 6",
@@ -73,8 +78,12 @@ function setDate(key) {
   }
   date = new Date(key + "T12:00:00");
   $("date").value = key;
-  $("date-label").textContent = key === dateKey(new Date()) ? "Aujourd’hui" :
+  const today = key === dateKey(new Date());
+  $("today").hidden = today;
+  $("date-label").textContent = today ?
+    "Aujourd’hui, " + date.toLocaleDateString("fr-FR", {day:"numeric", month:"long"}) :
     date.toLocaleDateString("fr-FR", {day:"numeric", month:"short", year:"numeric"});
+  $("date").title = dateLong(date);
   $("prev").disabled = key === $("date").min;
   $("next").disabled = key === $("date").max;
   day = loadDay();
@@ -85,6 +94,7 @@ function moveDate(n) {
   next.setDate(date.getDate() + n);
   setDate(dateKey(next));
 }
+$("today").onclick = () => setDate(dateKey(new Date()));
 $("prev").onclick = () => moveDate(-1);
 $("next").onclick = () => moveDate(1);
 $("date").onchange = e => setDate(e.target.value);
@@ -116,7 +126,37 @@ $("summary").onclick = () => {
   $("day").hidden = !$("day").hidden;
   $("summary").setAttribute("aria-expanded", !$("day").hidden);
 };
+$("close-day").onclick = () => {
+  $("summary").click();
+  $("summary").focus();
+};
 $("print").onclick = () => window.print();
+
+// Épi gravé. Le dessin reste vectoriel et n’utilise aucune ressource externe.
+const stalk = Array.from({length: 9}, (_, i) => {
+  const scale = 1 - .007 * (i-3)**2;
+  return [-1,1].map(side => `<use href="#grain" transform="translate(0 ${-i*9 + side*2}) scale(${side*scale} ${scale}) rotate(${8-i*1.6})"/>`).join("");
+}).join("");
+const wheat = `<svg class="wheat" viewBox="0 0 210 166" aria-hidden="true">
+  <defs>
+    <g id="grain" fill="none" stroke="currentColor" stroke-width=".92" stroke-linecap="round">
+      <path d="M0 0C11 -2 13 -9 14 -18C9 -14 2 -12 0 0ZM13 -16Q17 -25 19 -38"/>
+      <path d="M1 -1Q10 -10 13 -17M3 -3Q11 -8 12 -14M1 -3Q4 -11 10 -14" stroke-width=".44"/>
+    </g>
+    <g id="ear">
+      <path d="M0 72Q1 -10 0 -81M-2 72Q0 33 -1 0M0 -70Q-7 -82 0 -95Q6 -83 0 -70ZM0 -73V-112" fill="none" stroke="currentColor" stroke-width="1"/>
+      ${stalk}
+    </g>
+  </defs>
+  <g fill="none" stroke="currentColor" stroke-width=".85">
+    <path d="M13 176Q70 137 54 62Q78 127 13 176ZM26 170Q87 112 181 121Q130 109 26 170ZM36 171Q111 114 206 148Q112 102 36 171Z"/>
+    <path d="M21 170Q69 130 57 77M36 162Q96 118 160 120M45 166Q120 117 189 142" stroke-width=".45"/>
+  </g>
+  <use href="#ear" transform="translate(76 108) rotate(25) scale(.93)"/>
+  <use href="#ear" transform="translate(107 117) rotate(54) scale(.93)"/>
+  <use href="#ear" transform="translate(43 121) rotate(-5) scale(.63)"/>
+</svg>`;
+$("nutrition").before(document.createRange().createContextualFragment(wheat));
 
 const macros = ["protein","carbs","fat"];
 function renderBalance() {
@@ -125,18 +165,20 @@ function renderBalance() {
   const weights = [values.protein * 4, values.carbs * 4, values.fat * 9];
   const total = weights.reduce((sum, n) => sum + n, 0);
   let offset = 0;
-  const arcs = total ? weights.map((weight, i) => {
+  const repartition = total ? weights.map((weight, i) => {
     const length = weight / total * 100;
-    const arc = `<circle class="${macros[i]}" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="${length} ${100-length}" stroke-dashoffset="${-offset}"/>`;
+    const rect = `<rect class="${macros[i]}" x="${offset}" y="0" width="${length}" height="5"/>`;
     offset += length;
-    return arc;
+    return rect;
   }).join("") : "";
   $("meal-name").textContent = meals[active][0];
   $("portion-count").textContent = items.length + (items.length > 1 ? " aliments" : " aliment");
-  $("nutrition").innerHTML = `<div class="ring" title="Répartition estimée de l’énergie des trois macronutriments">
-    <svg aria-hidden="true" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/>${arcs}</svg>
-    <div><strong>${fmt(values.kcal,0)}</strong>kcal</div></div>
-    <dl>${macros.map(k => `<div><dt class="${k}">${nutrients[k]}</dt><dd>${grams(values[k])}</dd></div>`).join("")}</dl>`;
+  $("nutrition").innerHTML = `<div class="energy"><strong>${fmt(values.kcal,0)}</strong> kcal</div>
+    <svg class="distribution" viewBox="0 0 100 5" preserveAspectRatio="none" aria-hidden="true">
+      <title>Répartition estimée de l’énergie des macronutriments</title>${repartition}
+    </svg>
+    <dl>${macros.map((k,i) => `<div><dt class="${k}">${nutrients[k]}</dt><dd>${grams(values[k])}${total ?
+      `<span class="sr">, ${fmt(100 * weights[i]/total,1)} % de l’énergie des macronutriments</span>` : ""}</dd></div>`).join("")}</dl>`;
   $("toggle-plate").innerHTML = mobilePlate ? `<span>${icon("left")} Retour aux aliments</span>` :
     `<span>Voir le repas (${items.length})</span><span>${energy(values.kcal)} ${icon("right")}</span>`;
   $("day-title").textContent = "Bilan du " + dateLong(date);
@@ -147,30 +189,116 @@ function renderBalance() {
     <div class="print-only">${Object.entries(meals).map(([id,[label]]) => day[id].length ?
       `<h3>${label}</h3>${day[id].map(p=>`<p>${esc(p.name)} · ${esc(p.brand)}${origin(p)} · ${fmt(p.amount,2)} ${p.unit} · ${energy(totals([p]).kcal)}</p>`).join("")}` : "").join("")}</div>`;
 }
-const emptyDish = `<svg class="dish" viewBox="0 0 168 115" aria-hidden="true">
-  <ellipse cx="83" cy="101" rx="63" ry="6" fill="#e2ece2"/>
-  <g stroke="#36644e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none">
-    <path d="M37 53 24 28m13 13L26 21m18 15L33 17m-12 5-4 2c-2 3 7 19 14 19l7-1 13 22m-9-24c3-2 4-6 2-10l-8-14"/>
-    <path d="m116 61 12-22c-4-8 9-27 17-22 8 4 1 25-10 26l-8 18" fill="#f3f5e9"/>
-    <path fill="#f8cc79" d="M73 40Q50 43 49 24q20-2 24 16Z"/>
-    <path fill="#98c788" d="M78 42Q74 12 104 9q-1 27-26 33Z"/>
-    <path d="M92 22Q78 38 76 52L61 33"/>
-    <ellipse cx="84" cy="55" rx="59" ry="11" fill="#e6efdf"/>
-    <path d="M25 55q6 33 44 41v4h30v-4q38-8 44-41c-7 14-111 14-118 0Z" fill="#f4f7ed"/>
-    <path d="M37 70q6 10 20 15M67 96h33"/>
-  </g></svg>`;
+function shopBadge(shop) {
+  const logo = shop.file ? `<img width="19" height="19" alt="" src="/enseignes/${shop.file}">` : "";
+  const indication = shop.declared ? "Enseigne indiquée sur la fiche" : "Enseigne identifiée par la marque, disponibilité non vérifiée";
+  return `<span class="shop" title="${indication}">${logo}<span>${esc(shop.name)}</span></span>`;
+}
+
+function productDetails(p, portionLabel = false) {
+  const shops = retailers(p);
+  const same = sameSign(p.brand, shops);
+  const label = same ? shopBadge(shops[0]) : esc(p.brand || p.code);
+  const base = portionLabel ? ` · 100 ${p.unit}` : "";
+  const line = `<p class="muted" title="${esc(p.code)}">${label}${base}${origin(p)}</p>`;
+  if (!shops.length || same) return line;
+  const more = shops.length > 2 ? `<details class="other-shops"><summary>+${shops.length-2}</summary>
+    <div>${shops.slice(2).map(shopBadge).join("")}</div></details>` : "";
+  return line + `<div class="shops">${shops.slice(0,2).map(shopBadge).join("")}${more}</div>`;
+}
+
+// Les favoris et repas enregistrés avant l’ajout des enseignes gardent leurs propres valeurs.
+const oldStores = new Map();
+function restoreStores(card, p, catalogue) {
+  if (typeof p.stores === "string" || !/^[0-9]{1,32}$/.test(p.code)) return;
+  const key = (p.edition === "2026" ? "2026/" : "2017/") + p.code;
+  if (!oldStores.has(key)) {
+    oldStores.set(key, fetch("/api/stores/" + key).then(r => r.json()).then(data => data.stores)
+      .catch(() => ""));
+  }
+  oldStores.get(key).then(stores => {
+    p.stores = stores;
+    if (card.isConnected) card.querySelector(".details").innerHTML = productDetails(p, catalogue);
+  });
+}
+
+function productPhoto(product) {
+  const local = !/^[0-9]{1,32}$/.test(product.code);
+  const year = product.edition === "2026" ? "2026" : "2017";
+  const path = local ? "" : `data-src="/photos/${year}/${product.code}.jpg"`;
+  const illustration = foodIcon(product);
+  const label = illustration.includes('data-food="profil"')
+    ? "Énergie relative des protéines, glucides et lipides"
+    : "Illustration de " + esc(product.name);
+  return `<button type="button" class="photo" ${path} disabled title="${label}" aria-label="${label}">
+    ${illustration}</button>`;
+}
+
+// Les photos restent facultatives. Seules les références à l’écran déclenchent une requête.
+const visiblePhotos = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (!isIntersecting || !target.isConnected || !target.dataset.src) continue;
+    visiblePhotos.unobserve(target);
+    const image = new Image();
+    const card = target.closest(".product, .item");
+    const name = card.querySelector("h3").textContent;
+    const brand = card.querySelector(".muted").textContent;
+    image.alt = "";
+    image.decoding = "async";
+    image.onload = () => {
+      target.replaceChildren(image);
+      target.disabled = false;
+      target.title = "Agrandir la photo";
+      target.setAttribute("aria-label", "Agrandir la photo de " + name);
+      target.setAttribute("aria-haspopup", "dialog");
+      target.onclick = () => {
+        $("photo-title").textContent = name;
+        $("photo-brand").textContent = brand;
+        const full = image.cloneNode();
+        full.alt = "Face avant de l’emballage de " + name;
+        $("photo-view").replaceChildren(full);
+        $("photo-dialog").showModal();
+      };
+    };
+    image.src = target.dataset.src;
+    delete target.dataset.src;
+  }
+});
+function observePhotos() {
+  visiblePhotos.disconnect();
+  document.querySelectorAll(".photo[data-src]").forEach(el => visiblePhotos.observe(el));
+}
+$("close-photo").onclick = () => $("photo-dialog").close();
+$("photo-dialog").onclick = e => {
+  if (e.target === $("photo-dialog")) $("photo-dialog").close();
+};
+const searchWidth = new ResizeObserver(([entry]) => {
+  const width = entry.contentRect.width;
+  $("query").placeholder = width < 155 ? "Rechercher…" : width < 270 ? "Aliment ou marque…" :
+    width < 420 ? "Aliment, marque ou code-barres…" : "Rechercher un aliment, une marque ou un code-barres";
+});
+searchWidth.observe($("query"));
+
+const emptyDish = `<svg class="dish" viewBox="0 0 122 90" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="60" cy="45" r="36"/><circle cx="60" cy="45" r="28" stroke-width="1"/>
+  <path d="M33 35a29 29 0 0 1 18-17m36 37a29 29 0 0 1-17 17" stroke-width="2.5"/>
+  <path d="M3 16v15q0 5 5 6L6.8 72q0 5 4.4 0L10 37q5-1 5-6V16M7 16v14m4-14v14M111 16q-6 7-6 29l5 2-1 25q0 5 4 0V16z"/>
+</svg>`;
 function renderPlate() {
   renderBalance();
   $("items").innerHTML = day[active].length ? day[active].map((p,i) =>
-    `<div class="item" data-index="${i}"><div class="spread"><h3>${esc(p.name)}</h3>
+    `<div class="item" data-index="${i}"><div class="item-head">${productPhoto(p)}<div><h3>${esc(p.name)}</h3>
+    <div class="details">${productDetails(p)}</div></div>
     <button class="remove" aria-label="Retirer ${esc(p.name)}">${icon("trash")}</button></div>
-    <p class="muted">${esc(p.brand || p.code)}${origin(p)}</p>${checkLabel(p)}<div class="spread">
+    ${checkLabel(p)}<div class="spread">
     <div class="quantity"><input aria-label="Quantité de ${esc(p.name)}" inputmode="decimal" maxlength="8" value="${String(p.amount).replace(".", ",")}">
     <select aria-label="Unité de référence de ${esc(p.name)}" title="Choisissez la base de l’étiquette, sans conversion de poids">
     ${["g","ml"].map(u=>`<option ${u === p.unit ? "selected" : ""}>${u}</option>`).join("")}</select></div>
     <strong>${energy(totals([p]).kcal)}</strong></div></div>`).join("") +
     '<p class="note">Choisissez g ou ml selon l’étiquette. Changer l’unité ne convertit pas le poids en volume.</p>' :
-    `<div class="empty">${emptyDish}<h3>Votre assiette est vide</h3><p>Ajoutez un aliment avec le bouton <b>+</b>, puis ajustez sa quantité.</p></div>`;
+    `<div class="empty">${emptyDish}<h3>Composez votre repas</h3><p>Ajoutez un aliment avec le bouton <b>+</b> du catalogue, puis ajustez sa portion ici.</p></div>`;
+  $("items").querySelectorAll(".item").forEach((el, i) => restoreStores(el, day[active][i], false));
+  observePhotos();
 }
 function commit() {
   save(dateKey(date), day);
@@ -212,40 +340,27 @@ $("items").addEventListener("focusout", e => {
 });
 $("items").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
 
-// Petits pictogrammes de repérage. La catégorie ne participe pas aux calculs.
-const drawings = [
-  [/poulet|dinde|volaille|chicken/i, "#f9e9d8", '<path d="m19 30-7 7c-5-2-7 6-1 6 1 5 8 3 6-2l8-8" fill="#fff7df"/><path d="M17 29C15 16 28 5 39 12c12 8 2 24-13 24q-9-1-9-7" fill="#d88a4a"/><path d="M24 20q4-6 10-5" stroke="#ffe0a2" stroke-width="3"/>'],
-  [/riz|rice|quinoa|avoine|céréale/i, "#f3edda", '<path d="M9 26q0-9 7-9 3-9 11-5 8-2 10 5 7 0 7 9" fill="#fff9e6"/><path d="M6 25h40q-4 14-16 15v2h-9v-2Q9 38 6 25Z" fill="#82acaa"/><path d="m17 21 3-2m4-3 2 2m4 3 3-2M11 30h30"/>'],
-  [/brocoli|légume|haricot|salade|lentille/i, "#e0f0d7", '<path d="M26 26 15 40l8 4 9-15 6-7-8-3" fill="#b9d985"/><path d="M15 27C3 23 8 10 18 13 22 4 35 6 35 15q12-1 9 10c6 8-8 15-12 8Q18 37 15 27Z" fill="#76af5d"/><path d="M16 21q0-5 5-4m4-2q3-5 7 0m-6 11q-2-5 5-6" stroke="#41783e"/>'],
-  [/œuf|oeuf|egg\b/i, "#fbefd0", '<path d="M12 27c4-3 2-15 11-16 8-2 10 6 14 8 11 4 8 17-2 19-9 2-9 6-18 4C8 41 5 32 12 27Z" fill="#fffdf3"/><circle cx="26" cy="27" r="8" fill="#f3ac29"/><path d="M22 26q0-3 3-3" stroke="#fff1ba" stroke-width="2.5"/>'],
-  [/saumon|thon|poisson|salmon|fish/i, "#fae5dc", '<path d="M8 32v6q18 5 35-5l1-8-15-9Z" fill="#76928b"/><path d="M8 32c3-10 15-24 27-19 6 2 12 12 8 14-9 4-24 8-35 5Z" fill="#ef9675"/><path d="M15 31q9-2 9-15m-4 15q12-3 11-17m-3 16q9-2 10-11" stroke="#ffe0bb" stroke-width="2"/>'],
-  [/avocat|avocado/i, "#e5efd4", '<path d="M29 9c-9 0-7 9-16 17-12 15 10 25 22 13 7-8 4-30-6-30Z" fill="#88a844"/><path d="M28 10C21 9 21 20 14 25 3 38 21 48 32 36c6-7 5-25-4-26Z" fill="#d9e987"/><circle cx="22" cy="30" r="7" fill="#b97445"/>'],
-  [/lait|yaourt|fromage blanc|yogurt|milk/i, "#dfedf5", '<path d="M11 18h30l-5 24H16Z" fill="#fffcf2"/><path d="M12 24h28l-3 12H15Z" fill="#84b4da"/><path d="M9 15h34v5H9Z" fill="#c6dfef"/><path d="M27 27c-7 8 5 8 0 0Z" fill="#f8fcff"/>'],
-  [/pain|brioche|bread/i, "#f6e8d4", '<path d="M13 26C1 13 28 3 40 14q8 6 0 13v13H13Z" fill="#d58a45"/><path d="M12 25C2 12 31 8 35 19q2 5-3 7l1 14H12Z" fill="#ffe1a0"/><path d="M16 21h2m4 8h2m1-10h2M16 33h1"/>'],
-  [/huile|oil/i, "#f6f0cd", '<path d="M21 7h10v12c0 3 6 4 6 9v15H15V28c0-5 6-6 6-9Z" fill="#ecf1c1"/><path d="M16 28h20v14H16Z" fill="#e2bb44"/><path d="M20 6h12v6H20Z" fill="#71965c"/><path d="M21 29v8" stroke="#fff1b1" stroke-width="3"/>'],
-  [/amande|noix|noisette|nuts/i, "#f4e3d5", '<path d="M10 34Q8 23 29 10c5 22-4 34-19 24Z" fill="#c98445"/><path d="M17 36Q21 23 43 23c-3 17-19 23-26 13Z" fill="#e6a462"/><path d="m17 28 7-10m1 18 10-7"/>'],
-  [/.*/, "#e5eee7", '<path d="M9 24h34q-3 14-17 14T9 24Z" fill="#92b9a2"/><path d="M19 41h14m-9-20Q11 19 14 11q11 0 10 10Zm3 0Q26 9 39 9q0 11-12 12Z" fill="#80b468"/>']
-];
-function foodIcon(name) {
-  const [,bg,svg] = drawings.find(([test])=>test.test(name));
-  return `<svg class="food" aria-hidden="true" viewBox="0 0 52 52"><circle cx="26" cy="26" r="26" fill="${bg}"/><g stroke="#515b43" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" fill="none">${svg}</g></svg>`;
-}
 const liked = food => favorites.some(f => sameFood(f,food));
 function drawResults() {
   const rows = results.map((p,i) => {
     const saved = liked(p);
     const name = esc(p.name);
-    return `<div data-index="${i}" class="product">${foodIcon(p.name)}
+    const macroValues = macros.map(k =>
+      `<span class="macro"><span class="macro-label">${nutrients[k].slice(0, k === "fat" ? 3 : 4)}. </span>${grams(p[k])}</span>`
+    ).join("");
+    return `<article data-index="${i}" class="product">${productPhoto(p)}
       <div class="info"><h3>${name}</h3>
-      <p class="muted" title="${esc(p.code)}">${esc(p.brand || p.code)} · 100 ${p.unit}${origin(p)}</p>
-      <p class="macros">Prot. ${grams(p.protein)} · Gluc. ${grams(p.carbs)} · Lip. ${grams(p.fat)}${checkLabel(p)}</p></div>
-      <strong>${energy(p.kcal)}</strong>
+      <div class="details">${productDetails(p, true)}</div>${checkLabel(p)}</div>
+      <strong class="kcal">${energy(p.kcal)}</strong>
+      <div class="macros">${macroValues}</div>
       <button class="love" aria-pressed="${saved}" aria-label="Favori, ${name}" title="Favori">${icon("heart")}</button>
-      <button class="add" aria-label="Ajouter 100 ${p.unit} de ${name}" title="Ajouter 100 ${p.unit}">${icon("plus")}</button></div>`;
+      <button class="add" aria-label="Ajouter 100 ${p.unit} de ${name}" title="Ajouter 100 ${p.unit}">${icon("plus")}</button></article>`;
   }).join("");
   const message = favoritesOnly && !favorites.length ? "Utilisez le cœur pour retrouver vos aliments ici." :
     "Aucun aliment trouvé. Essayez un autre nom, changez de catalogue ou utilisez la saisie manuelle.";
   $("products").innerHTML = rows || `<p class="message">${message}</p>`;
+  $("products").querySelectorAll(".product").forEach((el, i) => restoreStores(el, results[i], true));
+  observePhotos();
 }
 function add(p) {
   if (!addFood(day[active], p)) return notify("La portion maximale est de 10 000 par aliment.");
@@ -255,7 +370,7 @@ function add(p) {
 }
 $("products").onclick = e => {
   const button = e.target.closest("button");
-  if (!button) return;
+  if (!button || button.classList.contains("photo")) return;
   if (button.id === "retry") return refresh();
   const index = Number(button.closest(".product").dataset.index);
   const p = results[index];
@@ -267,7 +382,7 @@ $("products").onclick = e => {
       refresh();
       ($("products").querySelectorAll(".love")[index] || $("stars")).focus({preventScroll:true});
     } else button.setAttribute("aria-pressed", liked(p));
-  } else add(p);
+  } else if (button.classList.contains("add")) add(p);
 };
 const fold = text => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu,"").replaceAll("œ","oe");
 async function refresh(more=false) {
@@ -315,7 +430,7 @@ $("edition").onchange = () => {
 $("more").onclick = () => refresh(true);
 function toggleFavorites(value) {
   favoritesOnly = value;
-  $("edition").hidden = value;
+  $("edition").closest(".source").hidden = value;
   $("stars").setAttribute("aria-pressed", value);
   $("catalog").setAttribute("aria-pressed", !value);
   refresh();

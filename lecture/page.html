@@ -14,11 +14,10 @@
 <symbol id="i-code" viewBox="0 0 24 24"><path d="m7 6-5 6 5 6m10-12 5 6-5 6M14 3l-4 18"/></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
-<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
 <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/></symbol>
 </svg>
-<header><div class="masthead"><span class="brand">Nutri<em>Nation</em></span><span class="series">Études nutritionnelles</span></div><nav aria-label="Études NutriNation">$nav</nav></header>
+<header><div class="masthead"><span class="brand">Nutri<em>Nation</em></span><span class="series">Études nutritionnelles</span></div><nav aria-label="Études NutriNation">$nav<a class="journal" href="http://127.0.0.1:8765/" aria-label="Application NutriNation, journal alimentaire"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M2 3v6q1 2 2 0V3m-1 7v11m18 0V3q-2 2-2 10h2"/></svg>Application</a></nav></header>
 <div class="tools" role="region" aria-label="Affichage de l’étude">
   <div class="switch" role="group" aria-label="Mode de lecture">
     <button id="lecture" type="button" aria-pressed="true" aria-controls="etude"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>Lecture</button>
@@ -30,8 +29,6 @@
       <select aria-label="Aller à une cellule" id="cellules"><option value="">Aller à une cellule</option><option value="0">Présentation</option>$choix</select>
     </label>
   </div>
-  <a class="download" href="data:application/x-ipynb+json;base64,$notebook" download="$nom" aria-label="Télécharger $nom" title="Télécharger $nom">
-    <svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span>Télécharger </span>.ipynb</a>
 </div>
 <div class="sr" role="status" id="etat" aria-live="polite"></div>
 <template id="navigation-colonnes">

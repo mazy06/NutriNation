@@ -2,6 +2,8 @@
   "use strict";
   const root = document.documentElement;
   const byId = id => document.getElementById(id);
+  // Les pages ouvertes depuis le disque visent le port habituel de l’application.
+  if (location.protocol !== "file:") document.querySelector(".journal").href = "/";
   const bar = document.querySelector(".tools");
   const modeCode = () => root.classList.contains("notebook");
   const inputs = [...document.querySelectorAll(".input")];

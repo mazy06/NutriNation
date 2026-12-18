@@ -31,19 +31,18 @@ header{border-bottom:3px double var(--blue);padding:22px 0 17px}
 .brand{font:600 2.03rem/1 var(--display);letter-spacing:-.045em;color:var(--ink)}
 .brand em{font-weight:400;margin-left:.035em}
 .series{font:550 .59rem/1.3 var(--ui);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-nav{display:flex;align-items:center;gap:22px;font-size:.86rem}
+nav{display:flex;align-items:center;gap:16px;font-size:.85rem}
 nav a{color:var(--muted);text-decoration:none;white-space:nowrap;padding:4px 0;border-bottom:2px solid transparent}
 nav a:hover{text-decoration:underline}
+.journal{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--blue);border:1px solid var(--line);border-radius:5px;padding:6px 10px}
+.journal:hover{background:var(--soft)}
 nav a[aria-current]{font-weight:650;color:var(--ink);border-color:var(--accent)}
 .tools{display:flex;gap:14px;align-items:center;position:sticky;top:0;z-index:5;padding:11px 0;background:var(--paper);border-bottom:1px solid var(--line);font-size:.87rem;font-weight:550}
 .switch{display:inline-flex;padding:0;border-radius:5px;border:1px solid var(--line);background:var(--paper)}
 .switch button{padding:7px 14px;min-height:36px;border-radius:4px;line-height:1.35;color:var(--muted)}
 .switch button:hover{background:var(--line)}
 .switch [aria-pressed=true],.switch [aria-pressed=true]:hover{color:var(--paper);background:var(--blue)}
-.download{display:flex;align-items:center;text-decoration:none;padding:8px 0 8px 5px;margin-left:auto;white-space:nowrap}
-.download .icon{margin-right:7px}
-.download span{margin-right:4px}
-.download:hover,.jump label:hover,.copy:hover,.show-code:hover{text-decoration:underline;text-underline-offset:3px}
+.jump label:hover,.copy:hover,.show-code:hover{text-decoration:underline;text-underline-offset:3px}
 .jump{display:none;align-items:center;gap:19px;color:var(--muted);font-size:.81rem;font-weight:450}
 .jump label{display:flex;align-items:center;gap:3px;position:relative;color:var(--blue);font-weight:600;min-height:34px}
 .jump select{position:absolute;inset:0;opacity:0;width:100%;height:100%;padding:0}
@@ -134,7 +133,7 @@ html:has(#visionneuse[open]){overflow:hidden}
 .input :is(.nf,.nc,.nb,.nn,.nd,.bp){color:oklch(42% .135 254)}
 .input :is(.c,.c1,.cm,.ch,.cs,.cp){color:oklch(46% .028 232);font-style:italic}
 .input .o{color:oklch(39% .075 267)}
-@media(max-width:900px){
+@media(max-width:1080px){
   .masthead{margin-inline:auto}
   nav{width:100%;justify-content:space-between;gap:6px}
   .jump span{display:none}
@@ -154,16 +153,13 @@ html:has(#visionneuse[open]){overflow:hidden}
   .prose ol,.prose ul{padding-left:1.25em}
   header{gap:7px;padding:12px 0}
   nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px 10px;font-size:.84rem}
-  nav a{width:max-content;justify-self:center}nav a:last-child{grid-column:span 2}
+  nav a{width:max-content;justify-self:center}.journal{padding:3px 8px;gap:4px}
   .tools{padding:8px 0;gap:3px 4px;flex-wrap:wrap}
   .switch button{padding:6px 11px;min-height:36px;gap:6px}
   .switch .icon{width:16px;height:16px}
   .jump{order:3;flex:0 0 100%;justify-content:space-between;gap:4px}
   .jump span{display:inline}
   .jump label{min-height:30px}
-  .download{min-height:40px;padding-left:0}
-  .download .icon{margin-right:5px}
-  .download span{display:none}
   .cell-tools button{padding:7px 11px}
   .lines{font-size:.76rem}
   .input pre{padding:12px 10px 12px 6px;font-size:13px}.input .line{padding-left:3.2ch;word-break:break-all}
