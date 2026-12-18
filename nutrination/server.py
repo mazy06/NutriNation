@@ -21,6 +21,10 @@ PAGES["/inventaire/"] = DOCS / "inventaire.html"
 ASSETS = {
     "/": ("index.html", "text/html"),
     "/app.js": ("app.js", "text/javascript"),
+    "/panier.json": ("panier.json", "application/json"),
+    "/basket.js": ("basket.js", "text/javascript"),
+    "/basket.css": ("basket.css", "text/css"),
+    "/shopping.js": ("shopping.js", "text/javascript"),
     "/recettes.json": ("recettes.json", "application/json"),
     "/recipes.js": ("recipes.js", "text/javascript"),
     "/recipes.css": ("recipes.css", "text/css"),

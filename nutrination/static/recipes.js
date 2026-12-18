@@ -46,7 +46,7 @@ export function filterRecipes(rows, query, filters, order) {
   return compare ? selected.sort(compare) : selected;
 }
 
-export function setupRecipes({esc, icon, meal, submit, notify}) {
+export function setupRecipes({esc, icon, meal, submit, notify, showBasket}) {
   const $ = id => document.getElementById(id);
   const list = $("recipe-list"), filters = $("recipe-filters"), query = $("recipe-query");
   const dialog = $("recipe-dialog"), servings = $("dish-servings");
@@ -136,6 +136,7 @@ export function setupRecipes({esc, icon, meal, submit, notify}) {
     $("ingredient-count").textContent = n ? "pour " + fmt(n,2) + " " + $("dish-unit").textContent : "";
     $("dish-nutrition").innerHTML = [["kcal","kcal","Énergie"],["protein","g","Protéines"],["carbs","g","Glucides"],["fat","g","Lipides"]]
       .map(([k,u,label])=>`<div><dt>${label}</dt><dd>${n ? fmt(r[k]*n,k==="kcal"?0:1)+" "+u : "—"}</dd></div>`).join("");
+    showBasket($("dish-basket"),r.id,n);
     $("dish-ingredients").innerHTML = r.ingredients.map(([label,value,unit])=>
       `<li><span>${esc(label)}</span><strong>${n ? esc(quantity(value,unit,n,r.servings)) : "—"}</strong></li>`).join("");
   }
@@ -163,6 +164,12 @@ export function setupRecipes({esc, icon, meal, submit, notify}) {
     dialog.showModal();
     dialog.querySelector(".dish-scroll").scrollTop = 0;
   }
+  dialog.addEventListener("close",()=>{
+    const slot=$("dish-basket");
+    delete slot.dataset.id;
+    slot.replaceChildren();
+    slot.version++;
+  });
   servings.oninput = update;
   function adjust(delta) {
     const n = portion(servings.value);

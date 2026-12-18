@@ -1,0 +1,337 @@
+import {asProduct, normalize, purchases, recommend} from "./basket.js";
+import {formatAmount as fmt} from "./meals.js";
+import {quantity} from "./recipes.js";
+import {foodIcon} from "./food-icons.js";
+import {retailers} from "./retailers.js";
+
+const currency=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"});
+const euro=n=>currency.format(n);
+const date=d=>d.split("-").reverse().join("/");
+const weights=[["kcal","kcal"],["protein","Prot."],["carbs","Gluc."],["fat","Lip."]];
+const dims=r=>weights.map(([k],i)=>fmt(r[k],i?1:0)+(i?" g":" kcal")).join(" · ");
+const qty=(r,p)=>r.amount ? (r.amount<.01?"< 0,01":fmt(r.amount,r.amount>=10?1:2))+" "+r.product.unit : quantity(r.value,r.unit,p.count,p.recipe.servings);
+const priced=r=>r.offer && r.amount;
+const packPrice=r=>Math.ceil(r.amount/r.offer.pack)*r.offer.price;
+const format=r=>r.offer.format || fmt(r.offer.pack)+" "+r.product.unit;
+
+const networks=p=>retailers(p).filter(s=>s.declared).map(s=>s.name);
+let loading;
+function catalog() {
+  if (!loading) loading=fetch(new URL("./panier.json",import.meta.url)).then(r=>{
+    if(!r.ok) throw Error("Catalogue indisponible");
+    return r.json();
+  }).catch(e=>{loading=null;throw e;});
+  return loading;
+}
+
+export async function findBasketProduct(code) {
+  return asProduct(await catalog(),code);
+}
+
+// Aucun envoi de la ville à un service externe. Le texte de courses reste local
+// jusqu'à ce que l’utilisateur décide de le copier et de le partager.
+function productName(row) {
+  const product=row.product;
+  if (!product) return "";
+  const parts=[product.name,product.brand.split(/[,;]/)[0].trim()].filter(Boolean);
+  const seen=new Set([normalize(row.label),normalize(row.network||"")]);
+  return parts.filter(value=>{
+    const clean=normalize(value);
+    if (!clean || seen.has(clean)) return false;
+    seen.add(clean);
+    return true;
+  }).join(" · ");
+}
+
+export function storeGroups(plan) {
+  const groups=new Map();
+  for (const row of plan.pending) {
+    // Une enseigne nationale ne prouve pas qu'un article est vendu dans un magasin précis.
+    const shop=row.offer && plan.db.shops[row.offer.id];
+    const id=shop?"shop-"+row.offer.id:row.network?"network-"+normalize(row.network):"other";
+    const name=shop?[shop[3],shop[1]+" "+shop[2]].join(" · "):row.network||"Autres ingrédients";
+    if(!groups.has(id)) groups.set(id,{id,name,items:[]});
+    groups.get(id).items.push(row);
+  }
+  const sorted=[...groups.values()].sort((a,b)=>(a.id==="other")-(b.id==="other")||b.items.length-a.items.length);
+  const names=sorted.map(g=>g.name);
+  for (const group of sorted) if(names.indexOf(group.name)!==names.lastIndexOf(group.name)){
+    group.name+=" · nº "+group.items[0].offer.id;
+  }
+  return sorted;
+}
+
+export function shoppingText(p,scope="all") {
+  const selected=storeGroups(p).filter(g=>scope==="all"||scope===g.id);
+  if (!selected.length) return "";
+  const parts=[p.recipe.name+" · "+fmt(p.count,2)+" portion"+(p.count>=2?"s":"")];
+  const indexes=new Set();
+  for (const {name,items} of selected) {
+    parts.push("",name);
+    for(const r of items) {
+      indexes.add(r.index);
+      const brand=productName(r);
+      const price=priced(r) ? " · "+Math.ceil(r.amount/r.offer.pack)+" × "+format(r)+" · "+euro(packPrice(r))+" le "+date(r.offer.date) : "";
+      parts.push("• "+(r.method==="dry"?"Riz sec":r.label)+" — "+qty(r,p)+(brand?" — "+brand:"")+price);
+    }
+  }
+  const subset=purchases(p,p.rows.map((_,i)=>i).filter(i=>!indexes.has(i)));
+  if(subset.priced) parts.push("",(subset.priced===indexes.size?"Total":"Sous-total")+" des paquets · "+euro(subset.cost)+" ("+subset.priced+"/"+indexes.size+")","Prix relevés par Open Prices.");
+  return parts.join("\n");
+}
+
+function sharingPanel(p,esc) {
+  return `<div class="basket-share">
+    <button class="primary share-all" type="button" data-share="all" aria-label="Partager la liste de courses de ${esc(p.recipe.name)}">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Partager la liste</button>
+    <button class="outline by-store" type="button" aria-expanded="false">Par magasin</button>
+    <div class="share-stores" hidden>${storeGroups(p).map(g=>`<button type="button" data-share="${esc(g.id)}" aria-label="Partager · ${esc(g.name)}">
+      <span>${esc(g.name)} <small>· ${g.items.length}</small></span><b>Partager</b></button>`).join("")}</div>
+    <div class="share-preview" hidden></div>
+  </div>`;
+}
+
+function bindSharing(container,p,esc) {
+  const root=container.querySelector(".basket-share");
+  if(!root) return;
+  const preview=root.querySelector(".share-preview");
+  const button=root.querySelector(".by-store"), stores=root.querySelector(".share-stores");
+  button.onclick=()=>{
+    stores.hidden=!stores.hidden;
+    preview.hidden=true;
+    button.setAttribute("aria-expanded",String(!stores.hidden));
+  };
+  root.querySelectorAll("[data-share]").forEach(trigger=>{
+    trigger.onclick=async()=>{
+      const scope=trigger.dataset.share;
+      const text=shoppingText(p,scope);
+      const group=storeGroups(p).find(g=>g.id===scope);
+      const title="Courses · "+p.recipe.name+(group?" · "+group.name:"");
+      if(!text)return;
+      if(typeof navigator.share==="function") {
+        try {
+          await navigator.share({title,text});
+          return;
+        } catch(error) {
+          if(error.name==="AbortError")return;
+        }
+      }
+      preview.hidden=false;
+      preview.innerHTML=`<div class="basket-toolbar"><b>${esc(group?.name||p.recipe.name)}</b><button type="button" class="basket-link" data-dismiss>Fermer</button></div>
+        <textarea readonly aria-label="Liste à partager" rows="6"></textarea>
+        <div class="share-options"><button type="button" class="outline basket-copy">Copier</button>
+        <a target="_blank" rel="noopener noreferrer" href="mailto:?subject=${encodeURIComponent(title)}&amp;body=${encodeURIComponent(text)}">Par e-mail</a></div>
+        <span role="status"></span>`;
+      const field=preview.querySelector("textarea");
+      field.value=text;
+      preview.querySelector("[data-dismiss]").onclick=()=>{preview.hidden=true;trigger.focus();};
+      const copy=preview.querySelector(".basket-copy");
+      copy.onclick=async()=>{
+        const status=preview.querySelector('[role="status"]');
+        try {await navigator.clipboard.writeText(text);status.textContent="Liste copiée.";}
+        catch {field.focus();field.select();status.textContent="Texte sélectionné, prêt à copier.";}
+      };
+      copy.focus({preventScroll:true});
+      preview.scrollIntoView({block:"nearest"});
+    };
+  });
+}
+
+export function setupShopping({esc,shopBadge,photoPath}) {
+  const storage="nutrination.v1.shopping";
+  let zone="",preferred="",overrides={},owned={},book;
+  try {
+    const saved=JSON.parse(localStorage.getItem(storage));
+    if (typeof saved?.zone==="string") {
+      zone=saved.zone.slice(0,70);
+      preferred=String(saved.store||"");
+      if (saved.owned && typeof saved.owned==="object") owned=saved.owned;
+      if (saved.changes && typeof saved.changes==="object") overrides=saved.changes;
+    }
+  } catch { /* Une session sans stockage reste utilisable. */ }
+  function save() {
+    try { localStorage.setItem(storage,JSON.stringify({zone,store:preferred,changes:overrides,owned})); } catch {}
+  }
+  function recipes() {
+    if (!book) book=fetch(new URL("./recettes.json",import.meta.url)).then(r=>r.json()).catch(e=>{book=null;throw e;});
+    return book;
+  }
+  const slots=()=>document.querySelectorAll(".basket-slot[data-id]");
+  const refresh=()=>slots().forEach(slot=>render(slot));
+  const entry=()=>`<form class="area-entry">
+    <label>Ville ou code postal
+      <input type="text" name="area" placeholder="Ex. Lyon ou 69003" value="${esc(zone)}" autocomplete="off" maxlength="70" required>
+    </label><button class="primary" type="submit">Voir les produits</button>
+    ${zone ? '<button type="button" class="basket-link" data-cancel>Annuler</button><button type="button" class="basket-link" data-clear>Effacer la zone</button>':""}
+    <p>Pour regrouper les courses par magasin et comparer les prix relevés à proximité.</p>
+  </form>`;
+  function line(r,p) {
+    const original=quantity(r.value,r.unit,p.count,p.recipe.servings);
+    const reference=r.product;
+    const src=reference && photoPath(reference);
+    const store=r.network && retailers({stores:r.network,brand:""})[0];
+    const label=store ? shopBadge(store) : "";
+    const amount=qty(r,p);
+    const name=productName(r);
+    const choice=r.alternatives.length>1;
+    const options=choice?r.alternatives.map(a=>`<option value="${a.product.code}" ${a.product.code===reference.code?"selected":""}>${esc([a.product.name,a.product.brand||a.product.code,a.network,a.offer && euro(a.offer.price)+" / "+(a.offer.format||fmt(a.offer.pack)+" "+a.product.unit)].filter(Boolean).join(" · "))}</option>`).join(""):"";
+    const heading=r.method==="dry"?"Riz sec":r.label;
+    const photo=foodIcon({...reference,name:r.label,category:reference?.name});
+    return `<li data-row="${r.index}">
+      <div class="basket-main">
+        <span class="basket-photo">${photo}${src?`<img alt="" loading="lazy" decoding="async" src="${esc(src)}">`:""}</span>
+        <div class="basket-text">
+          <div class="basket-ingredient"><span>${esc(heading)}</span><b>${esc(amount)}</b></div>
+          ${name?`<span class="basket-name">${esc(name)}</span>`:""}
+          ${label||priced(r)?`<div class="basket-shop">${label}${priced(r)?`<b>${euro(packPrice(r))}</b>`:""}</div>`:""}
+        </div>
+      </div>
+      <div class="basket-actions">
+        ${reference?`<details class="basket-ref">
+          <summary>${choice?"Détails et choix":"Détails"}</summary>
+          <div class="ref-data">
+            ${choice?`<label>Changer de produit<select data-change="${r.index}" aria-label="Produit pour ${esc(r.label)}">${options}</select></label>`:""}
+            ${priced(r)?`<div class="purchase-price"><a href="https://prices.openfoodfacts.org/prices/${r.offer.source}" target="_blank" rel="noopener noreferrer">${Math.ceil(r.amount/r.offer.pack)} × ${esc(format(r))} · ${euro(r.offer.price)} le paquet</a>
+                <small>${esc(p.db.shops[r.offer.id][3])} · ${esc(p.db.shops[r.offer.id][1])} ${esc(p.db.shops[r.offer.id][2])} · ${date(r.offer.date)}</small></div>`:""}
+            ${r.macros?`<dl class="ref-nutrition">${weights.map(([k,label],i)=>`<div><dt>${label}</dt><dd>${fmt(r.macros[k],i?1:0)}${i?" g":""}</dd></div>`).join("")}</dl>`:""}
+            ${original!==amount?`<small>Quantité dans la recette · ${esc(original)}${r.method==="dry"?" de riz cuit":""}</small>`:""}
+            <small>Pour 100 ${reference.unit} · ${dims(reference)}</small>
+            ${reference.brand?`<small>Marque · ${esc(reference.brand)}</small>`:""}
+            <small>Code-barres · ${reference.code}</small>
+          </div>
+        </details>`:""}
+        <button type="button" class="have-it" data-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(heading)} des achats">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Déjà chez moi
+        </button>
+      </div>
+    </li>`;
+  }
+  function panel(p) {
+    const n=p.pending.length;
+    const stores=p.stores.map(s=>{
+      const [,city,zip,name]=p.db.shops[s.id];
+      return `<option value="${s.id}" ${s.id===preferred?"selected":""}>${esc(name)} · ${esc(zip)} · ${esc(city)} (${s.count}) · nº ${s.id}</option>`;
+    }).join("");
+    const original=p.rows.filter(r=>r.key!=="water").length;
+    const metrics=`<details class="basket-facts" ${p.complete?"open":""}>
+       <summary>${p.complete?(p.close?"Proche de l’objectif":"Comparer les apports"):"Apports calculés"} · ${p.matched}/${original} produits</summary>
+       <table><thead><tr><th></th>${weights.map(([,label])=>`<th scope="col">${label}</th>`).join("")}</tr></thead>
+       <tbody>${[["Recette",p.recipe,p.count],["Produits",p.totals,1]].map(([label,values,factor])=>`<tr><th scope="row">${label}</th>${weights.map(([k],i)=>`<td>${fmt(values[k]*factor,i?1:0)}${i?" g":""}</td>`).join("")}</tr>`).join("")}</tbody></table>
+       <p>Les apports du repas incluent les ingrédients déjà chez vous. ${p.complete?"Le journal garde les valeurs de la recette.":"La ligne Produits additionne les références mesurables."}</p>
+      </details>`;
+    const already=p.home.length?`<details class="at-home">
+      <summary>Déjà chez moi · ${p.home.length}</summary>
+      <ul>${p.home.map(r=>`<li><span>${esc(r.label)} · ${esc(qty(r,p))}</span><button type="button" data-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
+      ${p.home.length>1?'<button type="button" class="basket-link" data-restore-all>Tout rétablir</button>':""}
+    </details>`:"";
+    return `<div class="basket-toolbar"><b>${esc(p.zone)}</b><button type="button" class="basket-link" data-edit>Modifier la zone</button></div>
+      ${n && p.stores.length?`<select class="basket-store" aria-label="Magasin à privilégier"><option value="">Choix automatique</option>${stores}</select>`:""}
+      ${p.sameStore>1?`<p class="basket-hint">${p.sameStore} produits chez ${esc(p.store.shop)} dans le même magasin</p>`:""}
+      ${metrics}
+      ${already}
+      <div class="basket-price"><b>À acheter · ${n}</b>${p.priced?`<span>${p.priced<n?"Sous-total":"Total"} · <b>${euro(p.cost)}</b></span>`:""}</div>
+      ${p.priced?`<p class="basket-hint">${p.priced} prix relevé${p.priced>1?"s":""} pour ${n} ingrédient${n>1?"s":""}</p>`:""}
+      ${n?sharingPanel(p,esc):'<p class="basket-complete">Vous avez tous les ingrédients de cette recette.</p>'}
+      <div class="basket-status" role="status"></div>
+      <ul class="basket-lines">${p.pending.map(r=>line(r,p)).join("")}</ul>
+      <details class="basket-info"><summary>Calcul et sources</summary>
+      <p>Les pièces et les cuillères ont un poids estimé. Les quantités sont ajustées dans la limite de 35 % pour rapprocher les apports. Pour le riz cuit, 100 g de riz sec donnent environ 270 g cuits. Les quantités libres et l’huile de bain de friture sont exclues des apports.</p>
+      <p>« Proche » signifie un écart de 10 % au maximum sur chacun des quatre apports estimés. Vérifiez les ingrédients, les unités et les allergènes avant achat.</p>
+      <p>Produits France 2026 · Open Food Facts (ODbL). Photos des contributeurs (CC BY-SA 3.0). Prix au paquet, hors promotions, du 18 décembre 2025 au 17 décembre 2026 · <a target="_blank" rel="noopener noreferrer" href="https://prices.openfoodfacts.org/">Open Prices</a> (ODbL). Les prix sont indicatifs. Le regroupement privilégie les références du même magasin à prix unitaire comparable.</p></details>`;
+  }
+  function render(slot,editing=false) {
+    const version=slot.version=(slot.version||0)+1;
+    const id=slot.dataset.id;
+    const count=Number(slot.dataset.amount);
+    if(!id || count<=0){slot.replaceChildren();return;}
+    const wasOpen=slot.querySelector("details.basket")?.open??true;
+    slot.innerHTML=`<details class="basket" ${wasOpen||editing?"open":""}><summary>Produits du catalogue</summary><div class="basket-content">${editing||!zone?entry():'<p role="status">Recherche des produits…</p>'}</div></details>`;
+    const container=slot.querySelector(".basket-content");
+    const form=container.querySelector("form");
+    if (form) {
+      const area=form.elements.area;
+      if(editing) {area.focus();area.select();}
+      area.oninput=()=>area.setCustomValidity("");
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const value=area.value.trim().replace(/\s+/g," ");
+        if(!/^(?:\d{5}|(?=.*\p{L})[\p{L}\p{M}’'. -]{2,60}(?: \d{5})?|\d{5} [\p{L}\p{M}’'. -]{2,60})$/u.test(value)){
+          area.setCustomValidity("Saisissez une ville ou un code postal français à cinq chiffres.");area.reportValidity();return;
+        }
+        zone=value;preferred="";overrides={};save();refresh();
+      };
+      if(zone){
+        form.querySelector("[data-cancel]").onclick=()=>render(slot);
+        form.querySelector("[data-clear]").onclick=()=>{zone="";preferred="";overrides={};save();refresh();};
+      }
+      return;
+    }
+    Promise.all([catalog(),recipes()]).then(([db,all])=>{
+      if(!slot.isConnected || slot.version!==version)return;
+      const recipe=all.find(r=>r.id===id);
+      const plan=recommend(db,recipe,count,zone,networks,preferred,overrides[id]);
+      const p={db,recipe,zone,...purchases(plan,Array.isArray(owned[id])?owned[id]:[])};
+      container.innerHTML=panel(p);
+      container.querySelectorAll(".basket-photo img").forEach(img=>{
+        img.onerror=()=>img.remove();
+        if (img.complete && !img.naturalWidth) img.remove();
+      });
+      container.querySelector("[data-edit]").onclick=()=>render(slot,true);
+      container.querySelectorAll("[data-owned],[data-restore],[data-restore-all]").forEach(button=>{
+        button.onclick=()=>{
+          const remove=button.hasAttribute("data-owned");
+          const key=Number(button.dataset.owned??button.dataset.restore);
+          const items=new Set(p.home.map(r=>r.index));
+          if (remove) items.add(key);
+          else if (button.hasAttribute("data-restore-all")) items.clear();
+          else items.delete(key);
+          if(items.size) owned[id]=[...items];
+          else delete owned[id];
+          const target=button.closest("li");
+          const neighbor=target?.nextElementSibling||target?.previousElementSibling;
+          const keep=neighbor?.dataset.row;
+          const top=target?.getBoundingClientRect().top;
+          save();
+          refresh();
+          requestAnimationFrame(()=>{
+            const next=remove && keep ? slot.querySelector('[data-row="'+keep+'"]') : null;
+            const anchor=next || slot.querySelector(".at-home > summary") || slot.querySelector(".share-all");
+            if (!anchor) return;
+            const list=slot.closest(".dish-scroll,#items");
+            if (next && list && Number.isFinite(top)) list.scrollTop+=next.getBoundingClientRect().top-top;
+            else anchor.scrollIntoView({block:"nearest"});
+            (next?.querySelector("[data-owned]")||anchor).focus({preventScroll:true});
+            const status=slot.querySelector(".basket-status");
+            if(status) status.textContent=remove ? "Retiré de la liste de courses · "+p.rows[key].label : "Liste mise à jour.";
+          });
+        };
+      });
+      const selector=container.querySelector(".basket-store");
+      if(selector) selector.onchange=()=>{preferred=selector.value;overrides={};save();refresh();};
+      container.querySelectorAll("[data-change]").forEach(select=>{
+        select.onchange=()=>{
+          const index=select.dataset.change;
+          (overrides[id]??={})[index]=select.value;
+          const top=select.closest("li").getBoundingClientRect().top;
+          save();refresh();
+          requestAnimationFrame(()=>{
+            const next=slot.querySelector('[data-row="'+index+'"]');
+            if (!next)return;
+            const list=slot.closest(".dish-scroll,#items");
+            if(list)list.scrollTop+=next.getBoundingClientRect().top-top;
+            next.querySelector("summary")?.focus({preventScroll:true});
+          });
+        };
+      });
+      bindSharing(container,p,esc);
+    }).catch(()=>{
+      if(slot.version!==version)return;
+      container.innerHTML='<p>Produits indisponibles. <button class="basket-link" type="button">Réessayer</button></p>';
+      container.querySelector("button").onclick=()=>render(slot);
+    });
+  }
+  return (slot,id,amount)=>{
+    slot.dataset.id=id;slot.dataset.amount=amount||0;
+    render(slot);
+  };
+}

@@ -1,3 +1,4 @@
+import {setupShopping} from "./shopping.js";
 import {setupRecipes} from "./recipes.js";
 import {foodIcon} from "./food-icons.js";
 import {retailers, sameSign} from "./retailers.js";
@@ -290,6 +291,7 @@ const emptyDish = `<svg class="dish" viewBox="0 0 122 90" aria-hidden="true" fil
   <path d="M33 35a29 29 0 0 1 18-17m36 37a29 29 0 0 1-17 17" stroke-width="2.5"/>
   <path d="M3 16v15q0 5 5 6L6.8 72q0 5 4.4 0L10 37q5-1 5-6V16M7 16v14m4-14v14M111 16q-6 7-6 29l5 2-1 25q0 5 4 0V16z"/>
 </svg>`;
+const showBasket=setupShopping({esc,shopBadge,photoPath:p=>p.photo ? "/photos/2026/"+p.code+".jpg" : ""});
 function renderPlate() {
   renderBalance();
   $("items").innerHTML = day[active].length ? day[active].map((p,i) =>
@@ -300,10 +302,15 @@ function renderPlate() {
     <div class="quantity"><input aria-label="Quantité de ${esc(p.name)}" inputmode="decimal" maxlength="8" value="${String(p.amount).replace(".", ",")}">
     ${isRecipe(p) ? `<span class="quantity-unit">portion${p.amount >= 2 ? "s" : ""}</span>` : `<select aria-label="Unité de référence de ${esc(p.name)}" title="Choisissez la base de l’étiquette, sans conversion de poids">
     ${["g","ml"].map(u=>`<option ${u === p.unit ? "selected" : ""}>${u}</option>`).join("")}</select>`}</div>
-    <strong>${energy(totals([p]).kcal)}</strong></div></div>`).join("") +
+    <strong>${energy(totals([p]).kcal)}</strong></div>
+    ${isRecipe(p) ? '<section class="basket-slot" aria-label="Produits de la recette"></section>' : ""}</div>`).join("") +
     (day[active].some(p=>!isRecipe(p)) ? '<p class="note">Choisissez g ou ml selon l’étiquette. Changer l’unité ne convertit pas le poids en volume.</p>' : "") :
     `<div class="empty">${emptyDish}<h3>Composez votre repas</h3><p>Ajoutez un aliment ou une recette avec le bouton <b>+</b>, puis ajustez la quantité ici.</p></div>`;
-  $("items").querySelectorAll(".item").forEach((el, i) => restoreStores(el, day[active][i], false));
+  $("items").querySelectorAll(".item").forEach((el,i)=>{
+    const row=day[active][i];
+    if (isRecipe(row)) showBasket(el.querySelector(".basket-slot"),row.code.slice(8),row.amount);
+    else restoreStores(el,row,false);
+  });
   observePhotos();
 }
 function commit() {
@@ -311,6 +318,7 @@ function commit() {
   renderPlate();
 }
 $("items").onclick = e => {
+  if (e.target.closest(".basket-slot")) return;
   const recipe = e.target.closest(".recipe-link, .dish-thumb");
   if (recipe) {
     const item = day[active][Number(recipe.closest(".item").dataset.index)];
@@ -326,6 +334,7 @@ $("items").onclick = e => {
   (buttons[i] || buttons[i-1] || $("meals").querySelector('[aria-pressed="true"]')).focus({preventScroll:true});
 };
 $("items").oninput = e => {
+  if (e.target.closest(".basket-slot")) return;
   const el = e.target;
   const row = el.closest(".item");
   const item = day[active][row.dataset.index];
@@ -336,13 +345,17 @@ $("items").oninput = e => {
     el.setAttribute("aria-invalid", !amount);
     if (!amount) return;
     item.amount = amount;
-    if (isRecipe(item)) row.querySelector(".quantity-unit").textContent = amount >= 2 ? "portions" : "portion";
+    if (isRecipe(item)) {
+      row.querySelector(".quantity-unit").textContent = amount >= 2 ? "portions" : "portion";
+      showBasket(row.querySelector(".basket-slot"),item.code.slice(8),amount);
+    }
     row.querySelector("strong").textContent = energy(totals([item]).kcal);
   }
   save(dateKey(date), day);
   renderBalance();
 };
 $("items").addEventListener("focusout", e => {
+  if (e.target.closest(".basket-slot")) return;
   if (e.target.tagName !== "INPUT") return;
   const p = day[active][e.target.closest(".item").dataset.index];
   if (!p) return;
@@ -350,7 +363,7 @@ $("items").addEventListener("focusout", e => {
   e.target.value = String(p.amount).replace(".", ",");
   e.target.removeAttribute("aria-invalid");
 });
-$("items").onkeydown = e => { if (e.key === "Enter") e.target.blur(); };
+$("items").onkeydown = e => { if (e.key === "Enter" && e.target.closest(".quantity")) e.target.blur(); };
 
 const liked = food => favorites.some(f => sameFood(f,food));
 function drawResults() {
@@ -441,6 +454,7 @@ $("edition").onchange = () => {
 };
 $("more").onclick = () => refresh(true);
 const recipeBook = setupRecipes({
+  showBasket,
   notify, esc, icon,
   meal: () => active,
   submit(recipe, amount, item) {

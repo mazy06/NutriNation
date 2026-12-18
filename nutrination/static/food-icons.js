@@ -1,5 +1,13 @@
 // Pictogrammes originaux dessinés sur une grille de 24 unités. Aucun logo produit.
 const drawings = {
+  champignon:"M3 13a9 9 0 0 1 18 0c0 2-18 2-18 0ZM10 15l-1 5q3 2 6 0l-1-5M7 10q1-3 4-3",
+  pousse:"M12 22v-9M4 5q8 0 8 8Q4 13 4 5ZM20 2q-8 1-8 9 8-1 8-9ZM12 18l5-3m-5 6-4-4",
+  piment:"M3 20Q11 19 12 9c1-5 9-4 9 1Q18 22 3 20ZM12 9l4 2 5-2m-5-3q-1-4-5-3",
+  ail:"M11 3h2c0 5 8 5 8 12q-1 8-9 5-8 3-9-5c0-7 8-7 8-12Zm0 5q-7 11 1 12 8-1 1-12",
+  epices:"M7 9h10l2 11q-7 3-14 0L7 9ZM7 9V6q5-6 10 0v3M9 6h.1m3 0h.1m3 0h.1M9 15h6",
+  graines:"M4 18Q1 13 7 11q4 5-3 7ZM14 12q-4-6 3-9 4 5-3 9ZM13 20q0-7 8-6 0 7-8 6ZM6 3q5 0 5 5Q6 8 6 3Z",
+  condiments:"M3 12h18q-1 9-9 9t-9-9Zm4 0q1-4 6-5l6-5m-8 10 9-8",
+  bouquet:"M4 21l14-17M9 15q-6-2-5-9 7 2 5 9Zm4-5q-5-2-2-8 5 2 2 8Zm-3 5q4-6 11-2-5 6-11 2Zm-4 4q6-3 10 2-5 2-10-2Z",
   volaille: "M9 15c-4-5 1-13 7-13 7 0 8 9 2 13-3 2-6 2-9 0Zm0-3-5 4c-3-1-4 4 0 4 1 4 6 1 4-2l4-3m1-8q2-3 5-1",
   poisson: "M6 12Q14 2 22 12 14 22 6 12Zm0 0L2 7v10Zm9-5q-4 5 0 10m2-6h.4",
   viande: "M3 11C0 5 8 1 14 3s11 11 5 16c-7 6-7-6-16-8Zm2-1c-1-4 4-5 7-4l-2 5Zm9 6q3 3 4-2t-4-5Zm-2-4 3-7",
@@ -46,6 +54,14 @@ const drawings = {
 };
 
 const kinds = [
+  ["champignon",/shiitak|champignon|pleurote|cepes?\b|morille/],
+  ["pousse",/(germe|pousse).*(soja|mungo)|cebette/],
+  ["piment",/gochujang|piment|harissa|poivron/],
+  ["ail",/\bail\b|echalote|gousse/],
+  ["bouquet",/persil|menthe|coriandre fraiche|basilic|origan|thym|romarin|ciboulette|laurier|sauge|estragon/],
+  ["graines",/graines? de|sesame (dore|grille)|cumin en grain|baies? de/],
+  ["epices",/\bsel (fin|marin|de mer)|^sel$|poivre|paprika|epice|curcuma|safran|cannelle|muscade|cumin|cardamome|gingembre/],
+  ["condiments",/sauce soja|sauce de soja|sauce poisson|pate de curry|nuoc mam|moutarde|vinaigre|ketchup|bouillon de/],
   ["pates",/^(?:pates|spaghetti|ravioli|tagliatelle|macaroni|nouilles?)\b/],
   ["pain",/^pains?\b/], ["tomate",/^tomat(?:es?|oes?)\b/],
   ["fraise",/^fraises?\b|^strawberr/], ["champignon",/^champignons?|^mushrooms?/],

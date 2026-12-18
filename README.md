@@ -8,6 +8,10 @@ Ouvrir [les recettes en local](http://127.0.0.1:8765/#recettes) ou [la démo pub
 
 Le bouton **+** ajoute une portion au repas sélectionné. Ouvrir la fiche pour lire les étapes et ajuster les portions. Les ingrédients et les apports se recalculent ensemble. Depuis le repas, **Voir la recette** permet de modifier la quantité. [Consulter les sources, les licences et un exemple de calcul](docs/recettes.md).
 
+### Préparer les courses
+
+Dans **Produits du catalogue**, renseigner une ville ou un code postal avant la sélection des références. Les produits et leurs apports sont présentés sous chaque recette. Les prix datés d’Open Prices permettent de privilégier un même magasin. **Déjà chez moi** retire un produit des achats sans modifier le repas. **Partager la liste** envoie vers le menu de partage de l’appareil, et **Par magasin** permet de limiter la liste à un point de vente. [Comprendre le calcul des quantités et des prix](docs/recettes.md#comment-lire-les-propositions).
+
 ## Deux éditions, un même calcul
 
 | Périmètre | Archive 2017 | 17 décembre 2026 |
