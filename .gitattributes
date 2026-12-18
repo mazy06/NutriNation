@@ -1,2 +1,5 @@
 *.csv filter=lfs diff=lfs merge=lfs -text
 data/extraits/*/france.tsv.gz filter=lfs diff=lfs merge=lfs -text
+
+# Conserver à l’octet près les fichiers des enseignes, également incorporés à l’inventaire.
+nutrination/static/enseignes/* binary

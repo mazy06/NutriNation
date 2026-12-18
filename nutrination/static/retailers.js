@@ -1,53 +1,52 @@
-// Les noms libres de l’export ne deviennent jamais des chemins d’images.
-const signs = [
-  ["aldi.ico","Aldi","aldi france","aldi marche"], ["auchan.png","Auchan","auchan.fr","auchan france","auchan supermarche","auchan drive"],
-  ["biocoop.ico","Biocoop"], ["bonmarche.svg","Le Bon Marché"], ["carrefour.ico","Carrefour","groupe carrefour","carrefour.fr","carrefour france","carrefour drive"],
-  ["carrefour.ico","Carrefour Market","carrefourmarket"], ["carrefour.ico","Carrefour City"], ["carrefour.ico","Carrefour Express"],
-  ["carrefour.ico","Carrefour Contact"], ["casino.ico","Casino","casino supermarches","petit casino","casino shop"],
-  ["casino.ico","Géant Casino","geant"], ["colruyt.ico","Colruyt"], ["cora.svg","Cora","cora.fr"],
-  ["decathlon.ico","Decathlon"], ["delhaize.png","Delhaize"], ["dia.ico","Dia"], ["edeka.ico","Edeka"],
-  ["franprix.png","Franprix"], ["grandfrais.ico","Grand Frais"], ["hema.ico","Hema"],
-  ["intermarche.png","Intermarché","intermarche france","intermarche super","intermarche hyper","intermarche contact","intermarche express","les mousquetaires"],
-  ["lavieclaire.webp","La Vie Claire"], ["leaderprice.svg","Leader Price","leaderprice"],
-  ["leclerc.ico","E.Leclerc","leclerc","e leclerc","e. leclerc","e.leclerc drive","leclerc drive","eleclerc","e.leclerc.fr"],
-  ["lidl.svg","Lidl","lidl france","lidl.fr"], ["marks.png","Marks & Spencer","marks and spencer","m&s"],
-  ["match.ico","Match","supermarches match","supermarche match"], ["mercadona.ico","Mercadona"],
-  ["migros.ico","Migros"], ["monoprix.ico","Monoprix","monop","monoprix.fr"], ["naturalia.png","Naturalia"],
-  ["netto.ico","Netto"], ["noz.png","Noz"], ["picard.png","Picard","picard surgeles","picard.fr"],
-  ["rewe.ico","REWE"], ["spar.png","Spar"], ["thiriet.png","Thiriet","maison thiriet"],
-  ["u.svg","U","magasins u","systeme u","cooperative u","courses u","coursesu.com","magasin u"],
-  ["u.svg","Super U","superu"], ["u.svg","Hyper U","hyperu"], ["u.svg","U Express","uexpress"],
-];
+import registry from "./retailers.json" with {type:"json"};
+
+// L’appariement compact ne s’applique qu’aux noms vérifiés du répertoire.
 const key = value => String(value).normalize("NFD").replace(/\p{M}/gu,"").trim()
   .toLowerCase().replace(/\s+/g," ").replace(/[’]/g,"'");
-const names = new Map();
-for (const [file, name, ...aliases] of signs) {
-  for (const alias of [name, ...aliases]) names.set(key(alias), {file, name});
+const signKey = value => key(value).replaceAll("œ","oe").replace(/[\s.'\-_/?!\\]/g, "");
+const names = new Map(), brandNames = new Map();
+for (const sign of registry.stores) {
+  const aliases = [sign.name, ...sign.aliases || []];
+  for (const label of [...aliases, ...sign.outlets || []]) names.set(signKey(label), sign);
+  if (!sign.storeOnly && sign.file) {
+    for (const label of aliases) brandNames.set(signKey(label), sign);
+  }
 }
-// Associations de marques de distributeurs présentes dans les archives.
-// L’interface les distingue des lieux de vente réellement déclarés.
+const multiple = new Map(Object.entries(registry.multiple).map(([label, stores]) => [signKey(label), stores]));
+// Une marque de distributeur est indicative, la fiche de vente reste prioritaire.
 const owned = new Map([
   ["saint alby","Lidl"], ["freshona","Lidl"], ["milbona","Lidl"], ["envia","Lidl"],
   ["milsa","Aldi"], ["saint eloi","Intermarché"], ["paturages","Intermarché"],
   ["marque repere","E.Leclerc"], ["eco+","E.Leclerc"], ["carrefour bio","Carrefour"], ["u bio","U"]
 ]);
 const parts = value => (value || "").split(/[,;]/).map(v => v.trim()).filter(Boolean);
+const asBrand = value => brandNames.get(signKey(value)) || names.get(signKey(owned.get(key(value)) || ""));
 
 export function retailers(product) {
   const stated = parts(product.stores);
   const declared = stated.length > 0;
-  const results = new Map();
   if (!declared && product.code.startsWith("local-")) return [];
-  for (const part of declared ? stated : parts(product.brand)) {
-    const k = key(part);
-    const match = names.get(k) || (!declared && names.get(key(owned.get(k) || "")));
-    if (!match && !declared) continue;
-    const name = match?.name || part;
-    results.set(key(name), {name, file:match?.file, declared});
+  const labels = declared ? stated.flatMap(s=>multiple.get(signKey(s)) || [s]) : parts(product.brand);
+  const results = new Map();
+  for (const label of labels) {
+    const sign = declared ? names.get(signKey(label)) : asBrand(label);
+    if (!sign && !declared) continue;
+    const name = sign?.name || label;
+    const group = sign?.group || name;
+    const id = key(group);
+    const previous = results.get(id);
+    // Garder le format précis s’il est unique, ou le réseau si plusieurs formats sont cités.
+    if (!previous || previous.name === group && !previous.mixed) {
+      results.set(id, {name, file:sign?.file, declared});
+    } else if (name !== group && previous.name !== name) {
+      results.set(id, {name:group, file:sign?.file, declared, mixed:true});
+    }
   }
-  return [...results.values()];
+  return [...results.values()].map(({name, file, declared})=>({name, file, declared}));
 }
 
 export function sameSign(brand, shops) {
-  return shops.length === 1 && key(brand) === key(shops[0].name);
+  if (shops.length !== 1 || !brand) return false;
+  return parts(brand).every(part => key(part) === key(shops[0].name)
+    || brandNames.get(signKey(part))?.name === shops[0].name);
 }

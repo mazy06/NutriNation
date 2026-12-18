@@ -32,3 +32,21 @@ test("Les lieux de vente priment sur les associations de marque et conservent le
   assert.deepEqual(retailers({...product, brand:"Danone"}),[]);
   assert.deepEqual(retailers({...product, code:"local-1"}),[]);
 });
+
+test("Les alias et formats d’un réseau n’ajoutent qu’un seul logo par fiche", () => {
+  const product = {code:"010", brand:"Autre marque"};
+  const pack = stores => retailers({...product,stores}).map(s=>s.name);
+  assert.deepEqual(pack("Leclerc, E. Leclerc, E-Leclerc, Leclerc Cleunay"), ["E.Leclerc"]);
+  assert.deepEqual(pack("Carrefour, Carrefour Market, Carrefourmarket"), ["Carrefour Market"]);
+  assert.deepEqual(pack("Carrefour Market, Carrefour City, Carrefour"), ["Carrefour"]);
+  assert.deepEqual(pack("Magasins U, Super U, Hyper U"), ["U"]);
+  assert.deepEqual(pack("tourpargel, Toupargel"), ["Toupargel"]);
+  assert.deepEqual(pack("8 à Huit,Proxi"), ["8 à Huit","Proxi"]);
+  assert.deepEqual(pack("Cora & Supermarchés Match"), ["Cora","Match"]);
+  assert.deepEqual(pack("Migross, Migros"), ["Migross","Migros"]);
+  assert.deepEqual(pack("Coop Suisse, Coop Italia, Coop"), ["Coop Suisse","Coop Italia","Coop"]);
+  assert.equal(retailers({...product,stores:"Coop"})[0].file,undefined);
+  assert.deepEqual(retailers({...product,brand:"Frais, Plus"}),[]);
+  assert.equal(retailers({...product,stores:"TESCO"})[0].file,"tesco.svg");
+  assert.ok(sameSign("Leclerc", retailers({...product,stores:"E.Leclerc"})));
+});

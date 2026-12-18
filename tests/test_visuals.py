@@ -7,9 +7,9 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from inventaire.generer import labels, summarize
+from inventaire.generer import REGISTRY, STATIC, embedded_logos, labels, summarize
 from nutrination.photos import extract_links, matches, prepare_index, thumbnail
-from nutrination.stores import load_stores
+from nutrination.stores import load_stores, qualify
 
 
 class AuxiliaryDataTest(unittest.TestCase):
@@ -68,3 +68,35 @@ class AuxiliaryDataTest(unittest.TestCase):
         self.assertEqual(data["stores"], [["Lidl", 1, 1, 0]])
         self.assertEqual(data["brands"], [["Café", 2, 1, 0], ["Délices", 1, 0, 0]])
         self.assertEqual(data["coverage"]["2017"], [3, 1, 2])
+
+    def test_group_before_counting_and_preserve_sources(self):
+        stores = {("2026", "00123"): "Carrefour, Carrefour Market, Carrefour City, Proxi",
+                  ("2026", "456"): "Carrefour France, Proxi, 8 à Huit",
+                  ("2026", "007"): "Entrée libre, Entrée libre"}
+        with closing(sqlite3.connect(self.db)) as db:
+            db.execute("UPDATE products SET brand = 'Coca Cola, Coca-Cola' WHERE code='00123'")
+            db.execute("UPDATE products SET brand = 'CocaCola' WHERE code='456'")
+            db.commit()
+        data = summarize({"2026": self.db}, stores)
+        counts = {name: n for name, _, _, n in data["stores"]}
+        self.assertEqual(counts, {"Carrefour": 2, "Proxi": 2, "8 à Huit": 1, "Entrée libre": 1})
+        self.assertEqual(data["withLogo"], {"2026": 2})
+        self.assertEqual(len(data["variants"]["Carrefour"]), 4)
+        self.assertEqual(data["brands"], [["Coca Cola", 0, 0, 2]])
+        self.assertEqual(len(data["brandVariants"]["Coca Cola"]), 3)
+
+    def test_homonyms_are_not_guessed(self):
+        self.assertEqual(qualify("Coop", "en:france,en:switzerland"), "Coop Suisse")
+        self.assertEqual(qualify("Coop", "en:italy"), "Coop Italia")
+        self.assertEqual(qualify("Coop", "en:italy,en:switzerland"), "Coop")
+        self.assertEqual(qualify("Coop", "en:france"), "Coop")
+        self.assertEqual(qualify("Metro", "en:canada"), "Metro Canada")
+
+    def test_registry_has_no_broken_or_duplicate_assets(self):
+        files = embedded_logos()
+        self.assertEqual(len(files), len(set(files.values())))
+        self.assertEqual(set(files), {p.name for p in (STATIC / "enseignes").iterdir()
+                                      if not p.name.startswith(".")})
+        for row in REGISTRY["stores"]:
+            if "file" in row:
+                self.assertIn(row["file"], files)

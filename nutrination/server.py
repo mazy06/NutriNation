@@ -23,12 +23,13 @@ ASSETS = {
     "/app.js": ("app.js", "text/javascript"),
     "/meals.js": ("meals.js", "text/javascript"),
     "/food-icons.js": ("food-icons.js", "text/javascript"),
+    "/retailers.json": ("retailers.json", "application/json"),
     "/retailers.js": ("retailers.js", "text/javascript"),
     "/style.css": ("style.css", "text/css"),
     "/mark.svg": ("mark.svg", "image/svg+xml"),
 }
 LOGO_TYPES = {".png": "image/png", ".ico": "image/x-icon", ".svg": "image/svg+xml",
-              ".webp": "image/webp"}
+              ".webp": "image/webp", ".jpeg": "image/jpeg"}
 for logo in (STATIC / "enseignes").iterdir():
     if logo.suffix in LOGO_TYPES and logo.stem.isalnum():
         ASSETS["/enseignes/" + logo.name] = (logo.relative_to(STATIC), LOGO_TYPES[logo.suffix])

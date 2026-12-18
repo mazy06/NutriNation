@@ -65,9 +65,23 @@ Les archives contiennent des liens de photos. Le serveur recherche chaque lien p
 
 Sans photo, le journal reconnaît les aliments d’après leur nom et leur catégorie. Si ces indices manquent, il représente le profil énergétique du produit en trois barres, dans l’ordre protéines, glucides, lipides. Les [logos des enseignes](docs/enseignes.md) restent à côté du nom de l’enseigne. Le champ `stores` a priorité. Si la fiche ne le renseigne pas, certaines marques de distributeurs permettent d’identifier une enseigne. L’infobulle en précise l’origine. Aucune de ces indications ne garantit la disponibilité du produit.
 
-L’[inventaire des logos](docs/inventaire.html) distingue les noms d’enseignes et de marques. Le filtre **Sans logo** conserve aussi les variantes et les libellés à vérifier. Plusieurs noms de magasin peuvent partager le même fichier graphique. La colonne 2017 concerne le monde par défaut. Choisir **France 2017** pour obtenir les chiffres du sous-ensemble français. Le traitement ne modifie ni les données nutritionnelles ni les notebooks.
+### Regroupements et couverture des logos
 
-Pour régénérer les listes compressées de liens et de lieux de vente, il faut disposer des deux archives brutes et des catalogues construits. Pour actualiser uniquement l’inventaire après une modification de `nutrination/static/retailers.js`, la dernière commande suffit avec les catalogues et les listes de lieux de vente.
+L’[inventaire des logos](docs/inventaire.html) classe les réseaux selon les produits distincts de 2026. La colonne 2017 concerne le monde par défaut. **France 2017** la limite au sous-ensemble français. Le [filtre des noms sans logo en 2026](docs/inventaire.html#sans-logo-2026) montre les enseignes à compléter et les mentions à contrôler. Les images y sont incorporées pour une consultation hors connexion.
+
+| Fiches du journal | Monde 2017 | France 2026 |
+| --- | ---: | ---: |
+| Avec au moins un lieu de vente déclaré | 40 288 | 22 451 |
+| Dont au moins une enseigne avec logo | 37 476 | 22 192 |
+| Couverture parmi les fiches avec lieu déclaré | 93,0 % | 98,8 % |
+
+Le [répertoire commun](nutrination/static/retailers.json) réunit les variantes vérifiées et distingue les homonymes lorsque le pays le permet. L’inventaire regroupe par exemple les formats City et Market sous Carrefour. Le journal conserve la précision du format lorsqu’un seul est cité. La fiche d’un produit vendu dans deux réseaux compte une fois dans chacun et une seule fois dans le taux de couverture. Les associations déduites d’une marque en l’absence de lieu déclaré sont exclues de ce taux.
+
+Les graphies rapprochées restent consultables sous **Statut et variantes**. Dans l’onglet des marques, un rapprochement typographique des noms d’au moins cinq lettres regroupe par exemple Coca-Cola, Coca Cola et Cocacola. Les données nutritionnelles et les notebooks restent inchangés.
+
+Pour ajouter une enseigne, placer le visuel d’origine dans `nutrination/static/enseignes/` et citer sa source dans `docs/enseignes.md`. Dans le répertoire commun, `aliases` décrit les autres graphies, `outlets` les appellations propres aux points de vente et `group` le réseau de rattachement. Avec `storeOnly`, aucune enseigne n’est inférée depuis la marque. Régénérer l’inventaire puis relancer le serveur.
+
+Pour régénérer les listes compressées de liens et de lieux de vente, il faut disposer des deux archives brutes et des catalogues construits. Pour actualiser uniquement l’inventaire après une modification du répertoire des enseignes, la dernière commande suffit avec les catalogues et les listes de lieux de vente.
 
 ```sh
 python3 -m nutrination.photos
@@ -180,7 +194,7 @@ Le [script](nutrination/snapshot.py) vérifie la largeur des lignes et crée un 
 
 ### Tests
 
-Les tests Python et JavaScript utilisent des données de test autonomes. Node.js 20 ou plus récent est nécessaire uniquement pour les tests JavaScript.
+Les tests Python et JavaScript utilisent des données de test autonomes. Node.js 20.10 ou plus récent est nécessaire uniquement pour les tests JavaScript.
 
 ```sh
 python3 -m unittest discover -s tests -v

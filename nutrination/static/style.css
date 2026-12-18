@@ -376,7 +376,7 @@ footer a { color:var(--navy); text-underline-offset:3px }
 .item .food-icon { width:25px; height:25px }
 .shops,.other-shops>div { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-top:5px }
 .shop { display:inline-flex; gap:6px; align-items:center; vertical-align:middle; font-size:.8rem; color:#384c63; font-weight:550; min-width:0; max-width:100%; overflow-wrap:anywhere }
-.shop img { object-fit:contain; flex:none }
+.shop img { object-fit:contain; flex:none; width:auto; min-width:19px; max-width:50px; height:21px }
 .other-shops { color:var(--secondary); font-size:.78rem }
 .other-shops summary { cursor:pointer; color:var(--navy); font-weight:600 }
 .other-shops[open] { width:100% }
@@ -386,5 +386,5 @@ footer a { color:var(--navy); text-underline-offset:3px }
   .product .photo { align-self:start }
   .shops { gap:3px 8px }
   .shop { font-size:.77rem; gap:4px }
-  .shop img { width:17px; height:17px }
+  .shop img { min-width:17px; max-width:42px; height:18px }
 }
