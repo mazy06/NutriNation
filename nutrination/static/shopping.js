@@ -1,15 +1,18 @@
+import {setupWeek,weeklyQuantity} from "./weekly.js";
 import {asProduct, normalize, purchases, recommend} from "./basket.js";
 import {formatAmount as fmt} from "./meals.js";
 import {quantity} from "./recipes.js";
 import {foodIcon} from "./food-icons.js";
 import {retailers} from "./retailers.js";
 
+const shareIcon='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>';
+const checkIcon='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
 const currency=new Intl.NumberFormat("fr-FR",{style:"currency",currency:"EUR"});
 const euro=n=>currency.format(n);
 const date=d=>d.split("-").reverse().join("/");
 const weights=[["kcal","kcal"],["protein","Prot."],["carbs","Gluc."],["fat","Lip."]];
 const dims=r=>weights.map(([k],i)=>fmt(r[k],i?1:0)+(i?" g":" kcal")).join(" · ");
-const qty=(r,p)=>r.amount ? (r.amount<.01?"< 0,01":fmt(r.amount,r.amount>=10?1:2))+" "+r.product.unit : quantity(r.value,r.unit,p.count,p.recipe.servings);
+const qty=(r,p)=>p.weekLabel ? weeklyQuantity(r) : r.amount ? (r.amount<.01?"< 0,01":fmt(r.amount,r.amount>=10?1:2))+" "+r.product.unit : quantity(r.value,r.unit,p.count,p.recipe.servings);
 const priced=r=>r.offer && r.amount;
 const packPrice=r=>Math.ceil(r.amount/r.offer.pack)*r.offer.price;
 const format=r=>r.offer.format || fmt(r.offer.pack)+" "+r.product.unit;
@@ -64,7 +67,7 @@ export function storeGroups(plan) {
 export function shoppingText(p,scope="all") {
   const selected=storeGroups(p).filter(g=>scope==="all"||scope===g.id);
   if (!selected.length) return "";
-  const parts=[p.recipe.name+" · "+fmt(p.count,2)+" portion"+(p.count>=2?"s":"")];
+  const parts=[p.weekLabel ? "Courses · "+p.weekLabel : p.recipe.name+" · "+fmt(p.count,2)+" portion"+(p.count>=2?"s":"")];
   const indexes=new Set();
   for (const {name,items} of selected) {
     parts.push("",name);
@@ -83,7 +86,7 @@ export function shoppingText(p,scope="all") {
 function sharingPanel(p,esc) {
   return `<div class="basket-share">
     <button class="primary share-all" type="button" data-share="all" aria-label="Partager la liste de courses de ${esc(p.recipe.name)}">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Partager la liste</button>
+      ${shareIcon}Partager la liste</button>
     <button class="outline by-store" type="button" aria-expanded="false">Par magasin</button>
     <div class="share-stores" hidden>${storeGroups(p).map(g=>`<button type="button" data-share="${esc(g.id)}" aria-label="Partager · ${esc(g.name)}">
       <span>${esc(g.name)} <small>· ${g.items.length}</small></span><b>Partager</b></button>`).join("")}</div>
@@ -96,17 +99,17 @@ function bindSharing(container,p,esc) {
   if(!root) return;
   const preview=root.querySelector(".share-preview");
   const button=root.querySelector(".by-store"), stores=root.querySelector(".share-stores");
-  button.onclick=()=>{
+  if(button)button.onclick=()=>{
     stores.hidden=!stores.hidden;
     preview.hidden=true;
     button.setAttribute("aria-expanded",String(!stores.hidden));
   };
-  root.querySelectorAll("[data-share]").forEach(trigger=>{
+  container.querySelectorAll("[data-share]").forEach(trigger=>{
     trigger.onclick=async()=>{
       const scope=trigger.dataset.share;
       const text=shoppingText(p,scope);
       const group=storeGroups(p).find(g=>g.id===scope);
-      const title="Courses · "+p.recipe.name+(group?" · "+group.name:"");
+      const title="Courses · "+(p.weekLabel||p.recipe.name)+(group?" · "+group.name:"");
       if(!text)return;
       if(typeof navigator.share==="function") {
         try {
@@ -117,7 +120,7 @@ function bindSharing(container,p,esc) {
         }
       }
       preview.hidden=false;
-      preview.innerHTML=`<div class="basket-toolbar"><b>${esc(group?.name||p.recipe.name)}</b><button type="button" class="basket-link" data-dismiss>Fermer</button></div>
+      preview.innerHTML=`<div class="basket-toolbar"><b>${esc(group?.name||p.weekLabel||p.recipe.name)}</b><button type="button" class="basket-link" data-dismiss>Fermer</button></div>
         <textarea readonly aria-label="Liste à partager" rows="6"></textarea>
         <div class="share-options"><button type="button" class="outline basket-copy">Copier</button>
         <a target="_blank" rel="noopener noreferrer" href="mailto:?subject=${encodeURIComponent(title)}&amp;body=${encodeURIComponent(text)}">Par e-mail</a></div>
@@ -137,7 +140,7 @@ function bindSharing(container,p,esc) {
   });
 }
 
-export function setupShopping({esc,shopBadge,photoPath}) {
+export function setupShopping({esc,shopBadge,photoPath,week}) {
   const storage="nutrination.v1.shopping";
   let zone="",preferred="",overrides={},owned={},book;
   try {
@@ -165,10 +168,100 @@ export function setupShopping({esc,shopBadge,photoPath}) {
     ${zone ? '<button type="button" class="basket-link" data-cancel>Annuler</button><button type="button" class="basket-link" data-clear>Effacer la zone</button>':""}
     <p>Pour regrouper les courses par magasin et comparer les prix relevés à proximité.</p>
   </form>`;
+  function bindArea(form,editing,cancel,changed=()=>{}) {
+    const area=form.elements.area;
+    if(editing) {area.focus();area.select();}
+    area.oninput=()=>area.setCustomValidity("");
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const value=area.value.trim().replace(/\s+/g," ");
+      if(!/^(?:\d{5}|(?=.*\p{L})[\p{L}\p{M}’'. -]{2,60}(?: \d{5})?|\d{5} [\p{L}\p{M}’'. -]{2,60})$/u.test(value)){
+        area.setCustomValidity("Saisissez une ville ou un code postal français à cinq chiffres.");area.reportValidity();return;
+      }
+      zone=value;preferred="";overrides={};save();refresh();changed();
+    };
+    if(zone){
+      form.querySelector("[data-cancel]").onclick=cancel;
+      form.querySelector("[data-clear]").onclick=()=>{zone="";preferred="";overrides={};save();refresh();changed();};
+    }
+  }
+  function bindPhotos(container) {
+    container.querySelectorAll(".basket-photo img").forEach(img=>{
+      img.onerror=()=>img.remove();
+      if (img.complete && !img.naturalWidth) img.remove();
+    });
+  }
+  function thumbnail(r) {
+    const reference=r.product;
+    const src=reference && photoPath(reference);
+    const photo=foodIcon({...reference,name:r.label,category:reference?.name});
+    return `<span class="basket-photo">${photo}${src?`<img alt="" loading="lazy" decoding="async" src="${esc(src)}">`:""}</span>`;
+  }
+  function makePlan(db,recipe,count) {
+    const {id}=recipe;
+    const plan=recommend(db,recipe,count,zone,networks,preferred,overrides[id]);
+    return {db,recipe,zone,...purchases(plan,Array.isArray(owned[id])?owned[id]:[])};
+  }
+
+  function renderList({dialog,content,footer,combined:p,toggle}) {
+    const n=p.pending.length;
+    const product=r=>{
+      const title=r.method==="dry"?"Riz sec":r.label;
+      const name=productName(r);
+      const price=priced(r)?`<small>${Math.ceil(r.amount/r.offer.pack)} × ${esc(format(r))} · ${euro(packPrice(r))} · ${date(r.offer.date)}</small>`:"";
+      return `<li data-week-row="${r.index}">
+        <div class="basket-main">
+          ${thumbnail(r)}
+          <div class="basket-text">
+            <div class="basket-ingredient"><span>${esc(title)}</span><b>${esc(qty(r,p))}</b></div>
+            ${name?`<span class="basket-name">${esc(name)}</span>`:""}${price}
+          </div>
+        </div>
+        <div class="basket-actions">
+          <details class="basket-ref">
+            <summary>${r.sources.length===1?"Détail par recette":"Détail du cumul · "+r.sources.length}</summary>
+            <div class="ref-data">${r.sources.map(s=>`<div><span>${esc(s.name)}<small>${esc(s.source)}</small></span><b>${esc(weeklyQuantity(s))}</b></div>`).join("")}</div>
+          </details>
+          <button type="button" class="have-it" data-week-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(title)} de la semaine">${checkIcon}Déjà chez moi</button>
+        </div>
+      </li>`;
+    };
+    const groups=storeGroups(p).map(g=>{
+      const network=g.items[0].network;
+      const store=network && retailers({stores:network,brand:""})[0];
+      const heading=store?shopBadge({...store,name:g.name}):esc(g.name);
+      return `<section class="week-group">
+        <div class="week-store"><h3>${heading} <small>${g.items.length} produit${g.items.length>1?"s":""}</small></h3>
+          <button type="button" class="text-btn" data-share="${esc(g.id)}" aria-label="Partager · ${esc(g.name)}">${shareIcon}Partager</button>
+        </div>
+        <ul class="basket-lines">${g.items.map(product).join("")}</ul>
+      </section>`;
+    }).join("");
+    const home=p.home.length?`<details class="at-home">
+      <summary>Déjà chez moi cette semaine · ${p.home.length}</summary>
+      <ul>${p.home.map(r=>`<li><span>${esc(r.label)} · ${esc(qty(r,p))}</span><button type="button" data-week-restore="${r.index}" aria-label="Rétablir ${esc(r.label)}">Rétablir</button></li>`).join("")}</ul>
+    </details>`:"";
+    content.innerHTML=home+`<div class="basket-share"><div class="share-preview" hidden></div></div>`+
+      (groups||'<p class="week-done">Tous les ingrédients sont déjà chez vous.</p>');
+    if(n) {
+      footer.hidden=false;
+      footer.innerHTML=`<div aria-live="polite"><b>${n} produit${n>1?"s":""} à acheter</b>
+        ${p.priced?`<small>${p.priced<n?"Sous-total · "+p.priced+"/"+n:"Total"} · ${euro(p.cost)}</small>`:""}</div>
+        <button type="button" class="primary share-all" data-share="all">${shareIcon}Partager la liste</button>`;
+      bindSharing(dialog,p,esc);
+    }
+    bindPhotos(content);
+    content.querySelectorAll("[data-week-owned],[data-week-restore]").forEach(b=>b.onclick=()=>{
+      const row=p.rows[b.dataset.weekOwned??b.dataset.weekRestore];
+      toggle(row.identity,b.hasAttribute("data-week-owned"));
+    });
+  }
+
+  if(week) setupWeek({...week,esc,recipes,catalog,entry,bindArea,makePlan,renderList,settings:()=>({zone,preferred})});
+
   function line(r,p) {
     const original=quantity(r.value,r.unit,p.count,p.recipe.servings);
     const reference=r.product;
-    const src=reference && photoPath(reference);
     const store=r.network && retailers({stores:r.network,brand:""})[0];
     const label=store ? shopBadge(store) : "";
     const amount=qty(r,p);
@@ -176,10 +269,9 @@ export function setupShopping({esc,shopBadge,photoPath}) {
     const choice=r.alternatives.length>1;
     const options=choice?r.alternatives.map(a=>`<option value="${a.product.code}" ${a.product.code===reference.code?"selected":""}>${esc([a.product.name,a.product.brand||a.product.code,a.network,a.offer && euro(a.offer.price)+" / "+(a.offer.format||fmt(a.offer.pack)+" "+a.product.unit)].filter(Boolean).join(" · "))}</option>`).join(""):"";
     const heading=r.method==="dry"?"Riz sec":r.label;
-    const photo=foodIcon({...reference,name:r.label,category:reference?.name});
     return `<li data-row="${r.index}">
       <div class="basket-main">
-        <span class="basket-photo">${photo}${src?`<img alt="" loading="lazy" decoding="async" src="${esc(src)}">`:""}</span>
+        ${thumbnail(r)}
         <div class="basket-text">
           <div class="basket-ingredient"><span>${esc(heading)}</span><b>${esc(amount)}</b></div>
           ${name?`<span class="basket-name">${esc(name)}</span>`:""}
@@ -201,7 +293,7 @@ export function setupShopping({esc,shopBadge,photoPath}) {
           </div>
         </details>`:""}
         <button type="button" class="have-it" data-owned="${r.index}" aria-label="Déjà chez moi, retirer ${esc(heading)} des achats">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Déjà chez moi
+          ${checkIcon}Déjà chez moi
         </button>
       </div>
     </li>`;
@@ -249,33 +341,15 @@ export function setupShopping({esc,shopBadge,photoPath}) {
     const container=slot.querySelector(".basket-content");
     const form=container.querySelector("form");
     if (form) {
-      const area=form.elements.area;
-      if(editing) {area.focus();area.select();}
-      area.oninput=()=>area.setCustomValidity("");
-      form.onsubmit=e=>{
-        e.preventDefault();
-        const value=area.value.trim().replace(/\s+/g," ");
-        if(!/^(?:\d{5}|(?=.*\p{L})[\p{L}\p{M}’'. -]{2,60}(?: \d{5})?|\d{5} [\p{L}\p{M}’'. -]{2,60})$/u.test(value)){
-          area.setCustomValidity("Saisissez une ville ou un code postal français à cinq chiffres.");area.reportValidity();return;
-        }
-        zone=value;preferred="";overrides={};save();refresh();
-      };
-      if(zone){
-        form.querySelector("[data-cancel]").onclick=()=>render(slot);
-        form.querySelector("[data-clear]").onclick=()=>{zone="";preferred="";overrides={};save();refresh();};
-      }
+      bindArea(form,editing,()=>render(slot));
       return;
     }
     Promise.all([catalog(),recipes()]).then(([db,all])=>{
       if(!slot.isConnected || slot.version!==version)return;
       const recipe=all.find(r=>r.id===id);
-      const plan=recommend(db,recipe,count,zone,networks,preferred,overrides[id]);
-      const p={db,recipe,zone,...purchases(plan,Array.isArray(owned[id])?owned[id]:[])};
+      const p=makePlan(db,recipe,count);
       container.innerHTML=panel(p);
-      container.querySelectorAll(".basket-photo img").forEach(img=>{
-        img.onerror=()=>img.remove();
-        if (img.complete && !img.naturalWidth) img.remove();
-      });
+      bindPhotos(container);
       container.querySelector("[data-edit]").onclick=()=>render(slot,true);
       container.querySelectorAll("[data-owned],[data-restore],[data-restore-all]").forEach(button=>{
         button.onclick=()=>{

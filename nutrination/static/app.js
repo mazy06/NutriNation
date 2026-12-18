@@ -5,6 +5,7 @@ import {retailers, sameSign} from "./retailers.js";
 import {isMealItem, isRecipe, addRecipe, formatAmount as fmt, sameFood, addFood, dateKey, isFood, meals, nutrients, portion, totals} from "./meals.js";
 
 const paths = {
+  basket: "m7 10 5-7 5 7M2 10h20l-3 11H5L2 10Zm7 4v3m6-3v3",
   chef: "M5 15a5 5 0 1 1 2.8-9.2 4.5 4.5 0 0 1 8.4 0A5 5 0 1 1 19 15v6H5zM5 17h14M10 13l-1-3m5 3 1-3",
   sliders: "M3 7h3m4 0h11M3 17h11m4 0h3M10 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   calendar: "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-13 5h2m4 0h2",
@@ -70,8 +71,8 @@ function save(key, value) {
   try { localStorage.setItem(prefix + key, JSON.stringify(value)); }
   catch { warn(); }
 }
-function loadDay() {
-  const data = load(dateKey(date), {});
+function loadDay(when = date) {
+  const data = load(dateKey(when), {});
   return Object.fromEntries(Object.keys(meals).map(id => [id, Array.isArray(data[id])
     ? data[id].filter(isMealItem)
     : []]));
@@ -291,7 +292,9 @@ const emptyDish = `<svg class="dish" viewBox="0 0 122 90" aria-hidden="true" fil
   <path d="M33 35a29 29 0 0 1 18-17m36 37a29 29 0 0 1-17 17" stroke-width="2.5"/>
   <path d="M3 16v15q0 5 5 6L6.8 72q0 5 4.4 0L10 37q5-1 5-6V16M7 16v14m4-14v14M111 16q-6 7-6 29l5 2-1 25q0 5 4 0V16z"/>
 </svg>`;
-const showBasket=setupShopping({esc,shopBadge,photoPath:p=>p.photo ? "/photos/2026/"+p.code+".jpg" : ""});
+const showBasket=setupShopping({
+  week:{icon,load,save,getDate:()=>date,readDay:when=>dateKey(when)===dateKey(date)?day:loadDay(when)},
+  esc,shopBadge,photoPath:p=>p.photo ? "/photos/2026/"+p.code+".jpg" : ""});
 function renderPlate() {
   renderBalance();
   $("items").innerHTML = day[active].length ? day[active].map((p,i) =>

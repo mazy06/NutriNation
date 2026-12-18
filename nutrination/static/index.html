@@ -17,6 +17,9 @@
       <div class="brand"><img width="39" height="43" alt="" src="/mark.svg"><span>Nutri<em>Nation</em></span></div>
       <nav class="top-actions" aria-label="Navigation principale">
         <a class="studies" href="/etudes/comparaison.html" aria-label="Étude nutritionnelle"><span data-icon="book"></span><span>Étude<span class="wide-label"> nutritionnelle</span></span></a>
+        <button id="week-open" type="button" class="outline" aria-label="Courses de la semaine" aria-haspopup="dialog" aria-controls="week-dialog">
+          <span data-icon="basket"></span><span>Courses<span class="wide-label"> de la semaine</span></span>
+        </button>
         <button id="summary" aria-label="Bilan de la journée" class="outline" aria-expanded="false" aria-controls="day">
           <span data-icon="chart"></span><span>Bilan<span class="wide-label"> de la journée</span></span>
         </button>
@@ -176,6 +179,36 @@
       <button type="submit" class="primary" id="dish-add"></button>
       <p role="alert" id="dish-error" hidden>Indiquez de 0,01 à 10 000 portions, avec deux décimales au maximum.</p>
     </form>
+  </dialog>
+  <dialog id="week-dialog" aria-labelledby="week-title">
+    <div class="week-head">
+      <div class="spread">
+        <h2 id="week-title">Courses de la semaine</h2>
+        <button type="button" id="week-close" aria-label="Fermer les courses" data-icon="x" autofocus></button>
+      </div>
+      <div class="week-nav">
+        <button type="button" id="week-prev" data-icon="left" aria-label="Semaine précédente"></button>
+        <strong id="week-range" aria-live="polite"></strong>
+        <button type="button" id="week-next" data-icon="right" aria-label="Semaine suivante"></button>
+      </div>
+      <button type="button" id="week-current" class="basket-link" hidden>Revenir à cette semaine</button>
+    </div>
+    <p class="week-loading" role="status"></p>
+    <div class="week-scroll basket" hidden>
+      <details class="week-manager" open>
+        <summary><span id="week-count"></span><span class="week-edit">Choisir les recettes</span></summary>
+        <div class="week-editor"></div>
+        <form id="week-add">
+          <select id="week-recipe" required aria-label="Recette à ajouter aux courses"></select>
+          <button type="submit" class="outline"><span data-icon="plus"></span>Ajouter</button>
+        </form>
+        <p>Les ajouts et retraits ici ne modifient pas le journal.</p>
+        <p class="week-feedback" role="status"></p>
+      </details>
+      <div class="week-area"></div>
+      <div class="week-content"></div>
+    </div>
+    <div class="week-footer" hidden></div>
   </dialog>
   <div id="toast" role="status"></div>
 </body>

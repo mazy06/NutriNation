@@ -24,6 +24,7 @@ ASSETS = {
     "/panier.json": ("panier.json", "application/json"),
     "/basket.js": ("basket.js", "text/javascript"),
     "/basket.css": ("basket.css", "text/css"),
+    "/weekly.js": ("weekly.js", "text/javascript"),
     "/shopping.js": ("shopping.js", "text/javascript"),
     "/recettes.json": ("recettes.json", "application/json"),
     "/recipes.js": ("recipes.js", "text/javascript"),

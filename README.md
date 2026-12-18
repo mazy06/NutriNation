@@ -12,6 +12,14 @@ Le bouton **+** ajoute une portion au repas sélectionné. Ouvrir la fiche pour 
 
 Dans **Produits du catalogue**, renseigner une ville ou un code postal avant la sélection des références. Les produits et leurs apports sont présentés sous chaque recette. Les prix datés d’Open Prices permettent de privilégier un même magasin. **Déjà chez moi** retire un produit des achats sans modifier le repas. **Partager la liste** envoie vers le menu de partage de l’appareil, et **Par magasin** permet de limiter la liste à un point de vente. [Comprendre le calcul des quantités et des prix](docs/recettes.md#comment-lire-les-propositions).
 
+### Courses de la semaine
+
+Ouvrir **[Courses](http://127.0.0.1:8765/#courses)** dans le menu. La semaine va du lundi au dimanche autour de la date du journal. Chaque recette du journal est cochée par défaut. On peut en décocher une, ou ajouter des recettes et régler leurs portions pour les achats uniquement. Ces choix restent dans ce navigateur pour chaque semaine.
+
+Une même référence est additionnée avant le calcul des paquets. Les produits de codes-barres distincts restent séparés. En cas de plusieurs offres pour la même référence, le magasin choisi est prioritaire, puis le coût cumulé des paquets départage les propositions. Les enseignes sans point de vente précis restent distinctes des magasins locaux. Les ingrédients sans enseigne figurent dans **Autres ingrédients**.
+
+**Partager la liste** regroupe les magasins dans un seul message. **Partager** à côté d’un magasin limite le message à ses produits. Les produits mis de côté dans la recette ou pour la semaine sont exclus des quantités, des prix et du message.
+
 ## Deux éditions, un même calcul
 
 | Périmètre | Archive 2017 | 17 décembre 2026 |
